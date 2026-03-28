@@ -1,12 +1,12 @@
 import app from "./firebase";
+import "./App.css";
 
 function App() {
   console.log(app);
 
   return (
-    <div>
-      <h1>Attention Analyzer</h1>
-      <p>Firebase 接続テスト...</p>
+    <div className="app-container">
+      <img src="/banner.png" alt="Banner" className="banner" />
     </div>
   );
 }
