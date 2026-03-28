@@ -59,6 +59,11 @@ function App() {
       return;
     }
 
+    if (loginName.includes("@")) {
+      setLoginMessage("【ユーザー名】を入力してください");
+      return;
+    }
+
     try {
       setLoginLoading(true);
 
@@ -166,7 +171,6 @@ function App() {
             type="text"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="your_name"
           />
 
           <label>メールアドレス</label>
@@ -174,7 +178,6 @@ function App() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
           />
 
           <label>パスワード</label>
@@ -182,7 +185,6 @@ function App() {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="password"
           />
 
           <button type="submit" disabled={signupLoading}>
@@ -204,12 +206,11 @@ function App() {
       <img src="/banner.png" alt="Banner" className="banner" />
 
       <form className="auth-form" onSubmit={handleLogin}>
-        <label>ユーザー名またはメールアドレス</label>
+        <label>ユーザー名</label>
         <input
           type="text"
           value={loginName}
           onChange={(e) => setLoginName(e.target.value)}
-          placeholder="username"
         />
 
         <label>パスワード</label>
@@ -217,7 +218,6 @@ function App() {
           type="password"
           value={loginPassword}
           onChange={(e) => setLoginPassword(e.target.value)}
-          placeholder="password"
         />
 
         <button type="submit" disabled={loginLoading}>

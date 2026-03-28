@@ -29,7 +29,10 @@
 
 .auth-form label {
   font-size: 14px;
+  font-weight: bold;
   color: #333333;
+  margin-bottom: -8px;
+  margin-left: 4px;
 }
 
 .auth-form input {
@@ -39,17 +42,18 @@
   padding: 0 10px;
   font-size: 14px;
   box-sizing: border-box;
+  margin-bottom: 6px;
 }
 
 .auth-form button {
   height: 42px;
   border: none;
   border-radius: 8px;
-  background: #111111;
+  background: #090088;
   color: #ffffff;
   font-size: 14px;
   cursor: pointer;
-  margin-top: 4px;
+  margin-top: 20px;
 }
 
 .auth-form button:disabled {
