@@ -3,8 +3,8 @@ import "./App.css";
 import { auth, db } from "./firebase";
 import {
   createUserWithEmailAndPassword,
-  sendEmailVerification,
-  signInWithEmailAndPassword
+  signInWithEmailAndPassword,
+  sendEmailVerification
 } from "firebase/auth";
 import {
   collection,
@@ -73,18 +73,14 @@ function App() {
         return;
       }
 
-      const credential = await signInWithEmailAndPassword(
+      await signInWithEmailAndPassword(
         auth,
         emailToLogin,
         loginPassword
       );
 
-      if (!credential.user.emailVerified) {
-        setLoginMessage("ログインしました。メールをご確認ください。");
-        return;
-      }
+      window.location.href = "/dashboard";
 
-      setLoginMessage("ログイン成功！");
     } catch (error) {
       if (error.code === "auth/invalid-credential") {
         setLoginMessage("ユーザー名またはパスワードが間違っています");
@@ -134,6 +130,7 @@ function App() {
       const credential = await createUserWithEmailAndPassword(auth, email, password);
       const user = credential.user;
 
+      await sendEmailVerification(user);
       await setDoc(doc(db, "users", user.uid), {
         username: username.trim(),
         usernameLower: normalizedUsername,
@@ -141,9 +138,7 @@ function App() {
         createdAt: serverTimestamp()
       });
 
-      await sendEmailVerification(user);
-
-      setSignupMessage("登録成功！確認メールを送信しました。");
+      setSignupMessage("登録完了！確認メールを送信しました。");
       setUsername("");
       setEmail("");
       setPassword("");
@@ -166,18 +161,18 @@ function App() {
         <img src="/banner.png" alt="Banner" className="banner" />
 
         <form className="auth-form" onSubmit={handleSignup}>
-          <label>ユーザー名</label>
-          <input
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-
           <label>メールアドレス</label>
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+          />
+
+          <label>ユーザー名</label>
+          <input
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
           />
 
           <label>パスワード</label>
@@ -188,7 +183,7 @@ function App() {
           />
 
           <button type="submit" disabled={signupLoading}>
-            {signupLoading ? "登録中..." : "新規登録"}
+            新規登録
           </button>
 
           <a className="auth-link" href="/">
@@ -221,7 +216,7 @@ function App() {
         />
 
         <button type="submit" disabled={loginLoading}>
-          {loginLoading ? "ログイン中..." : "ログイン"}
+          ログイン
         </button>
 
         <a className="auth-link" href="/signup">

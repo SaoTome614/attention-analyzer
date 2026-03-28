@@ -25,6 +25,7 @@
   border-radius: 12px;
   padding: 18px;
   box-sizing: border-box;
+  margin-top: 30px;
 }
 
 .auth-form label {
@@ -70,7 +71,7 @@
 }
 
 .message {
-  margin-top: 12px;
+  margin-top: 20px;
   font-size: 14px;
-  color: #333333;
+  color: #ff0000;
 }
