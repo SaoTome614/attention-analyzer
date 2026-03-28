@@ -1,8 +1,12 @@
+import app from "./firebase";
+
 function App() {
+  console.log(app);
+
   return (
     <div>
       <h1>Attention Analyzer</h1>
-      <p>準備中...</p>
+      <p>Firebase 接続テスト...</p>
     </div>
   );
 }
