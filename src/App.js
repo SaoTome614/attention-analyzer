@@ -4,7 +4,8 @@ import { auth, db } from "./firebase";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  sendEmailVerification
+  sendEmailVerification,
+  updateProfile
 } from "firebase/auth";
 import {
   collection,
@@ -55,12 +56,7 @@ function App() {
     setLoginMessage("");
 
     if (!loginName.trim() || !loginPassword) {
-      setLoginMessage("ユーザー名とパスワードを入力してください");
-      return;
-    }
-
-    if (loginName.includes("@")) {
-      setLoginMessage("【ユーザー名】を入力してください");
+      setLoginMessage("未入力の項目があります");
       return;
     }
 
@@ -83,9 +79,9 @@ function App() {
 
     } catch (error) {
       if (error.code === "auth/invalid-credential") {
-        setLoginMessage("ユーザー名またはパスワードが間違っています");
+        setLoginMessage("パスワードが間違っています");
       } else {
-        setLoginMessage("ログインに失敗しました。時間を置いて再度お試しください。");
+        setLoginMessage("ログインに失敗しました。時間を空けて再度お試しください。");
       }
     } finally {
       setLoginLoading(false);
@@ -96,18 +92,18 @@ function App() {
     e.preventDefault();
     setSignupMessage("");
 
-    if (!username.trim()) {
-      setSignupMessage("ユーザー名を入力してください");
+    if (!username.trim() || !email.trim() || !password) {
+      setSignupMessage("未入力の項目があります");
       return;
     }
 
-    if (!email.trim()) {
-      setSignupMessage("メールアドレスを入力してください");
+    if (username.includes("@")) {
+      setSignupMessage("ユーザー名に@は使用できません");
       return;
     }
 
-    if (!password) {
-      setSignupMessage("パスワードを入力してください");
+    if (password.length < 6) {
+      setSignupMessage("パスワードは6文字以上で入力してください");
       return;
     }
 
@@ -130,7 +126,9 @@ function App() {
       const credential = await createUserWithEmailAndPassword(auth, email, password);
       const user = credential.user;
 
+      await updateProfile(user, { displayName: username.trim() });
       await sendEmailVerification(user);
+
       await setDoc(doc(db, "users", user.uid), {
         username: username.trim(),
         usernameLower: normalizedUsername,
@@ -148,7 +146,7 @@ function App() {
       } else if (error.code === "auth/invalid-email") {
         setSignupMessage("無効なメールアドレスです");
       } else {
-        setSignupMessage("登録に失敗しました。時間を置いて再度お試しください。");
+        setSignupMessage("登録に失敗しました。時間を空けて再度お試しください。");
       }
     } finally {
       setSignupLoading(false);
@@ -165,6 +163,7 @@ function App() {
           <input
             type="email"
             value={email}
+            maxLength={40}
             onChange={(e) => setEmail(e.target.value)}
           />
 
@@ -172,6 +171,7 @@ function App() {
           <input
             type="text"
             value={username}
+            maxLength={20}
             onChange={(e) => setUsername(e.target.value)}
           />
 
@@ -179,6 +179,7 @@ function App() {
           <input
             type="password"
             value={password}
+            maxLength={18}
             onChange={(e) => setPassword(e.target.value)}
           />
 
@@ -205,6 +206,7 @@ function App() {
         <input
           type="text"
           value={loginName}
+          maxLength={20}
           onChange={(e) => setLoginName(e.target.value)}
         />
 
@@ -212,6 +214,7 @@ function App() {
         <input
           type="password"
           value={loginPassword}
+          maxLength={18}
           onChange={(e) => setLoginPassword(e.target.value)}
         />
 
