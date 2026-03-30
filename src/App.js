@@ -89,6 +89,7 @@ function App() {
 
     try {
       setSignupLoading(true);
+      setSignupMessage("確認メールを送信中...");
 
       const normalizedUsername = username.trim().toLowerCase();
       const usernameQuery = query(
@@ -107,7 +108,6 @@ function App() {
       const user = credential.user;
 
       await updateProfile(user, { displayName: username.trim() });
-      setSignupMessage("確認メールを送信中...");
       await sendEmailVerification(user);
 
       setSignupMessage("確認メールを送信しました");
@@ -152,15 +152,14 @@ function App() {
 
   if (isDashboardPage) {
     return (
-      <div className="app-container dashboard-page">
+      <div className="app-container">
         <img src="/banner.png" alt="Banner" className="banner" />
-        <h1 className="dashboard-title">ダッシュボード</h1>
 
         <div className="task-grid">
-          <div className="task-card">課題 1</div>
-          <div className="task-card">課題 2</div>
-          <div className="task-card">課題 3</div>
-          <div className="task-card">課題 4</div>
+          <div className="task-card">課題１</div>
+          <div className="task-card">課題２</div>
+          <div className="task-card">課題３</div>
+          <div className="task-card">課題４</div>
         </div>
 
         <button className="dashboard-logout" type="button" onClick={handleLogout}>
