@@ -5,6 +5,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendEmailVerification,
+  signOut,
   updateProfile
 } from "firebase/auth";
 import {
@@ -20,8 +21,9 @@ import {
 
 function App() {
   const isSignupPage = window.location.pathname === "/signup";
+  const isDashboardPage = window.location.pathname === "/dashboard";
 
-  const [loginName, setLoginName] = useState("");
+  const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginMessage, setLoginMessage] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
@@ -29,33 +31,15 @@ function App() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [signupMessage, setSignupMessage] = useState("");
   const [signupLoading, setSignupLoading] = useState(false);
-
-  const resolveEmailFromUsername = async (nameOrEmail) => {
-    const value = nameOrEmail.trim();
-    
-    if (value.includes("@")) {
-      return value;
-    }
-
-    const q = query(
-      collection(db, "users"),
-      where("usernameLower", "==", value.toLowerCase()),
-      limit(1)
-    );
-    const snap = await getDocs(q);
-
-    if (snap.empty) return null;
-
-    return snap.docs[0].data().email || null;
-  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoginMessage("");
 
-    if (!loginName.trim() || !loginPassword) {
+    if (!loginEmail.trim() || !loginPassword) {
       setLoginMessage("未入力の項目があります");
       return;
     }
@@ -63,23 +47,19 @@ function App() {
     try {
       setLoginLoading(true);
 
-      const emailToLogin = await resolveEmailFromUsername(loginName);
-      if (!emailToLogin) {
-        setLoginMessage("ユーザーが見つかりません");
-        return;
-      }
-
-      await signInWithEmailAndPassword(
-        auth,
-        emailToLogin,
-        loginPassword
-      );
+      await signInWithEmailAndPassword(auth, loginEmail.trim(), loginPassword);
 
       window.location.href = "/dashboard";
 
     } catch (error) {
-      if (error.code === "auth/invalid-credential") {
-        setLoginMessage("パスワードが間違っています");
+      if (
+        error.code === "auth/invalid-credential" ||
+        error.code === "auth/user-not-found" ||
+        error.code === "auth/wrong-password"
+      ) {
+        setLoginMessage("メールアドレスまたはパスワードが間違っています");
+      } else if (error.code === "auth/invalid-email") {
+        setLoginMessage("無効なメールアドレスです");
       } else {
         setLoginMessage("ログインに失敗しました。時間を空けて再度お試しください。");
       }
@@ -92,13 +72,13 @@ function App() {
     e.preventDefault();
     setSignupMessage("");
 
-    if (!username.trim() || !email.trim() || !password) {
+    if (!username.trim() || !email.trim() || !password || !confirmPassword) {
       setSignupMessage("未入力の項目があります");
       return;
     }
 
-    if (username.includes("@")) {
-      setSignupMessage("ユーザー名に@は使用できません");
+    if (password !== confirmPassword) {
+      setSignupMessage("パスワードが一致しません");
       return;
     }
 
@@ -127,19 +107,26 @@ function App() {
       const user = credential.user;
 
       await updateProfile(user, { displayName: username.trim() });
+      setSignupMessage("確認メールを送信中...");
       await sendEmailVerification(user);
 
-      await setDoc(doc(db, "users", user.uid), {
-        username: username.trim(),
-        usernameLower: normalizedUsername,
-        email: user.email,
-        createdAt: serverTimestamp()
-      });
+      setSignupMessage("確認メールを送信しました");
 
-      setSignupMessage("登録完了！確認メールを送信しました。");
+      try {
+        await setDoc(doc(db, "users", user.uid), {
+          username: username.trim(),
+          usernameLower: normalizedUsername,
+          email: user.email,
+          createdAt: serverTimestamp()
+        });
+      } catch (firestoreError) {
+        console.error("users保存失敗:", firestoreError);
+      }
+
       setUsername("");
       setEmail("");
       setPassword("");
+      setConfirmPassword("");
     } catch (error) {
       if (error.code === "auth/email-already-in-use") {
         setSignupMessage("このメールアドレスは既に使われています");
@@ -152,6 +139,36 @@ function App() {
       setSignupLoading(false);
     }
   };
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("ログアウト失敗:", error);
+    }
+
+    window.location.href = "/";
+  };
+
+  if (isDashboardPage) {
+    return (
+      <div className="app-container dashboard-page">
+        <img src="/banner.png" alt="Banner" className="banner" />
+        <h1 className="dashboard-title">ダッシュボード</h1>
+
+        <div className="task-grid">
+          <div className="task-card">課題 1</div>
+          <div className="task-card">課題 2</div>
+          <div className="task-card">課題 3</div>
+          <div className="task-card">課題 4</div>
+        </div>
+
+        <button className="dashboard-logout" type="button" onClick={handleLogout}>
+          ログアウト
+        </button>
+      </div>
+    );
+  }
 
   if (isSignupPage) {
     return (
@@ -183,6 +200,14 @@ function App() {
             onChange={(e) => setPassword(e.target.value)}
           />
 
+          <label>パスワード（確認）</label>
+          <input
+            type="password"
+            value={confirmPassword}
+            maxLength={18}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+          />
+
           <button type="submit" disabled={signupLoading}>
             新規登録
           </button>
@@ -202,12 +227,12 @@ function App() {
       <img src="/banner.png" alt="Banner" className="banner" />
 
       <form className="auth-form" onSubmit={handleLogin}>
-        <label>ユーザー名</label>
+        <label>メールアドレス</label>
         <input
-          type="text"
-          value={loginName}
-          maxLength={20}
-          onChange={(e) => setLoginName(e.target.value)}
+          type="email"
+          value={loginEmail}
+          maxLength={40}
+          onChange={(e) => setLoginEmail(e.target.value)}
         />
 
         <label>パスワード</label>
