@@ -238,12 +238,38 @@ function App() {
         <img src="/banner.png" alt="Banner" className="banner" />
 
         <div className="task-grid">
-          <div className="task-card">課題１</div>
-          <div className="task-card">課題２</div>
-          <div className="task-card">課題３</div>
-          <div className="task-card">課題４</div>
+          <button className="task-card" type="button">
+            <span className="task-emoji" aria-hidden="true">⚡</span>
+            <span className="task-title">反応速度</span>
+            <span className="task-subtitle">Reaction Speed</span>
+          </button>
+          <button className="task-card" type="button">
+            <span className="task-emoji" aria-hidden="true">🛑</span>
+            <span className="task-title">抑制制御</span>
+            <span className="task-subtitle">Inhibitory Control</span>
+          </button>
+          <button className="task-card" type="button">
+            <span className="task-emoji" aria-hidden="true">⏳</span>
+            <span className="task-title">持続性注意</span>
+            <span className="task-subtitle">Sustained Attention</span>
+          </button>
+          <button className="task-card" type="button">
+            <span className="task-emoji" aria-hidden="true">🔀</span>
+            <span className="task-title">二重課題</span>
+            <span className="task-subtitle">Dual Task</span>
+          </button>
         </div>
 
+        <div className="dashboard-menu">
+          <button className="dashboard-menu-button" type="button">
+            <span className="menu-emoji" aria-hidden="true">📊</span>
+            <span className="menu-text">レポート</span>
+          </button>
+          <button className="dashboard-menu-button" type="button">
+            <span className="menu-emoji" aria-hidden="true">🏆</span>
+            <span className="menu-text">ランキング</span>
+          </button>
+        </div>
         <button className="dashboard-logout" type="button" onClick={handleLogout}>
           ログアウト
         </button>
@@ -353,6 +379,7 @@ function App() {
 
         <label>パスワード</label>
         <input
+          className="login-password-input"
           type="password"
           value={loginPassword}
           maxLength={18}

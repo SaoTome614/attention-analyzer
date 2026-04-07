@@ -46,6 +46,10 @@
   margin-bottom: 6px;
 }
 
+.login-password-input {
+  margin-bottom: 0;
+}
+
 .birthday-inputs {
   display: flex;
   align-items: center;
@@ -105,25 +109,65 @@
 }
 
 .task-grid {
-  width: min(280px, 72vw);
+  width: min(320px, 74vw);
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 0;
   margin-top: 30px;
   margin-bottom: 18px;
 }
 
 .task-card {
   aspect-ratio: 1 / 1;
-  border: 2px solid #d5d9e3;
-  border-radius: 14px;
+  border: none;
+  border-radius: 0;
   background: #fff;
   display: flex;
+  flex-direction: column;
+  gap: 3px;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
   color: #2f3a55;
-  box-shadow: 0 2px 8px rgba(20, 24, 40, 0);
+  box-shadow: none;
+  cursor: pointer;
+  text-align: center;
+  padding: 8px;
+  transition: background-color 0.15s ease;
+}
+
+.task-card:nth-child(odd) {
+  border-right: 1px solid #d5d9e3;
+}
+
+.task-card:nth-child(-n+2) {
+  border-bottom: 1px solid #d5d9e3;
+}
+
+.task-card:hover {
+  background: #f6f8ff;
+}
+
+.task-card:focus-visible {
+  outline: 3px solid #b6b3ff;
+  outline-offset: 2px;
+}
+
+.task-title {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.task-subtitle {
+  font-size: 14px;
+  color: #5a647a;
+  line-height: 1.4;
+}
+
+.task-emoji {
+  font-size: 34px;
+  line-height: 1;
+  margin-bottom: 12px;
 }
 
 .dashboard-logout {
@@ -138,11 +182,62 @@
   margin-top: 30px;
 }
 
-@media (max-width: 520px) {
-  .task-grid {
-    grid-template-columns: 1fr;
-  }
+.dashboard-menu {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-top: 30px;
+  width: auto;
+}
 
+.dashboard-menu-button {
+  width: min(120px, 36vw);
+  min-height: 40px;
+  border: none;
+  border-radius: 8px;
+  background: #8d99ef;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0px;
+  padding: 8px 10px 8px 6px;
+  transition: background-color 0.15s ease;
+}
+
+.dashboard-menu-button:first-child {
+  gap: 2px;
+}
+
+.dashboard-menu-button:last-child {
+  gap: 0px;
+  padding: 8px 12px 8px 4px;
+}
+
+.dashboard-menu-button:hover {
+  background: #7f8be3;
+}
+
+.dashboard-menu-button:focus-visible {
+  outline: 3px solid #b6b3ff;
+  outline-offset: 2px;
+}
+
+.menu-emoji {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.menu-text {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+@media (max-width: 520px) {
   .birthday-inputs {
     gap: 6px;
   }
