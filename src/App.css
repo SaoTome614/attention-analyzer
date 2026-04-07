@@ -46,6 +46,34 @@
   margin-bottom: 6px;
 }
 
+.birthday-inputs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.birthday-inputs input {
+  margin-bottom: 0;
+  text-align: center;
+}
+
+.birthday-year {
+  width: 96px;
+}
+
+.birthday-month,
+.birthday-day {
+  width: 64px;
+}
+
+.birthday-separator {
+  font-size: 16px;
+  font-weight: 700;
+  color: #667085;
+  line-height: 1;
+}
+
 .auth-form button {
   height: 42px;
   border: none;
@@ -113,5 +141,18 @@
 @media (max-width: 520px) {
   .task-grid {
     grid-template-columns: 1fr;
+  }
+
+  .birthday-inputs {
+    gap: 6px;
+  }
+
+  .birthday-year {
+    width: 88px;
+  }
+
+  .birthday-month,
+  .birthday-day {
+    width: 56px;
   }
 }

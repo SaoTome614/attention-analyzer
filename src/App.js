@@ -22,6 +22,8 @@ import {
 function App() {
   const isSignupPage = window.location.pathname === "/signup";
   const isDashboardPage = window.location.pathname === "/dashboard";
+  const currentYear = new Date().getFullYear();
+  const minBirthYear = currentYear - 100;
 
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -32,8 +34,46 @@ function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [birthYear, setBirthYear] = useState("");
+  const [birthMonth, setBirthMonth] = useState("");
+  const [birthDay, setBirthDay] = useState("");
   const [signupMessage, setSignupMessage] = useState("");
   const [signupLoading, setSignupLoading] = useState(false);
+
+  const normalizeTwoDigitInput = (value) => {
+    const digits = value.replace(/\D/g, "");
+
+    if (!digits) {
+      return "";
+    }
+
+    return digits.slice(-2);
+  };
+
+  const handleBirthYearChange = (e) => {
+    const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+    setBirthYear(digits);
+  };
+
+  const handleBirthMonthChange = (e) => {
+    setBirthMonth(normalizeTwoDigitInput(e.target.value));
+  };
+
+  const handleBirthMonthBlur = () => {
+    if (birthMonth.length === 1) {
+      setBirthMonth(birthMonth.padStart(2, "0"));
+    }
+  };
+
+  const handleBirthDayChange = (e) => {
+    setBirthDay(normalizeTwoDigitInput(e.target.value));
+  };
+
+  const handleBirthDayBlur = () => {
+    if (birthDay.length === 1) {
+      setBirthDay(birthDay.padStart(2, "0"));
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -72,8 +112,44 @@ function App() {
     e.preventDefault();
     setSignupMessage("");
 
-    if (!username.trim() || !email.trim() || !password || !confirmPassword) {
+    if (
+      !username.trim() ||
+      !email.trim() ||
+      !password ||
+      !confirmPassword ||
+      !birthYear ||
+      !birthMonth ||
+      !birthDay
+    ) {
       setSignupMessage("未入力の項目があります");
+      return;
+    }
+
+    if (birthYear.length !== 4) {
+      setSignupMessage("生年月日の入力に誤りがあります");
+      return;
+    }
+
+    const birthYearNumber = Number(birthYear);
+    const birthMonthNumber = Number(birthMonth);
+    const birthDayNumber = Number(birthDay);
+
+    if (
+      Number.isNaN(birthYearNumber) ||
+      birthYearNumber < minBirthYear ||
+      birthYearNumber > currentYear
+    ) {
+      setSignupMessage("生年月日の入力に誤りがあります");
+      return;
+    }
+
+    if (Number.isNaN(birthMonthNumber) || birthMonthNumber < 1 || birthMonthNumber > 12) {
+      setSignupMessage("生年月日の入力に誤りがあります");
+      return;
+    }
+
+    if (Number.isNaN(birthDayNumber) || birthDayNumber < 1 || birthDayNumber > 31) {
+      setSignupMessage("生年月日の入力に誤りがあります");
       return;
     }
 
@@ -112,11 +188,14 @@ function App() {
 
       setSignupMessage("確認メールを送信しました");
 
+      const birthday = `${birthYear}/${birthMonth}/${birthDay}`;
+
       try {
         await setDoc(doc(db, "users", user.uid), {
           username: username.trim(),
           usernameLower: normalizedUsername,
           email: user.email,
+          birthday,
           createdAt: serverTimestamp()
         });
       } catch (firestoreError) {
@@ -127,6 +206,9 @@ function App() {
       setEmail("");
       setPassword("");
       setConfirmPassword("");
+      setBirthYear("");
+      setBirthMonth("");
+      setBirthDay("");
     } catch (error) {
       if (error.code === "auth/email-already-in-use") {
         setSignupMessage("このメールアドレスは既に使われています");
@@ -190,6 +272,41 @@ function App() {
             maxLength={20}
             onChange={(e) => setUsername(e.target.value)}
           />
+
+          <label>生年月日</label>
+          <div className="birthday-inputs">
+            <input
+              className="birthday-year"
+              type="text"
+              value={birthYear}
+              maxLength={4}
+              inputMode="numeric"
+              placeholder="yyyy"
+              onChange={handleBirthYearChange}
+            />
+            <span className="birthday-separator">/</span>
+            <input
+              className="birthday-month"
+              type="text"
+              value={birthMonth}
+              maxLength={2}
+              inputMode="numeric"
+              placeholder="mm"
+              onChange={handleBirthMonthChange}
+              onBlur={handleBirthMonthBlur}
+            />
+            <span className="birthday-separator">/</span>
+            <input
+              className="birthday-day"
+              type="text"
+              value={birthDay}
+              maxLength={2}
+              inputMode="numeric"
+              placeholder="dd"
+              onChange={handleBirthDayChange}
+              onBlur={handleBirthDayBlur}
+            />
+          </div>
 
           <label>パスワード</label>
           <input
