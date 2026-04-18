@@ -271,7 +271,7 @@ function App() {
           </button>
         </div>
         <button className="dashboard-logout" type="button" onClick={handleLogout}>
-          ログアウト
+          <span className="dashboard-logout-text">ログアウト</span>
         </button>
       </div>
     );
