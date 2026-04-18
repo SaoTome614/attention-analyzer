@@ -170,6 +170,89 @@
   margin-bottom: 12px;
 }
 
+.task-page-container {
+  --task-frame-width: min(720px, 88vw);
+  --task-frame-height: min(68vh, 640px);
+  --task-header-offset: 24px;
+  --task-actions-offset: 24px;
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  padding-top: 0;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+.task-page-header {
+  width: var(--task-frame-width);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #2f3a55;
+  position: absolute;
+  left: 50%;
+  top: calc(50% - (var(--task-frame-height) / 2) - var(--task-header-offset));
+  transform: translate(-50%, -100%);
+}
+
+.task-page-emoji {
+  font-size: 40px;
+  margin-bottom: 0;
+  transform: translate(5px, 0px);
+}
+
+.task-page-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.task-page-subtitle {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #5a647a;
+}
+
+.task-frame {
+  width: var(--task-frame-width);
+  height: var(--task-frame-height);
+  background: rgba(125, 125, 125, 0.24);
+  border: none;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 24px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.task-frame-label {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: rgba(47, 58, 85, 0.82);
+  text-align: center;
+}
+
+.task-page-actions {
+  width: var(--task-frame-width);
+  display: flex;
+  justify-content: flex-end;
+  position: absolute;
+  left: 50%;
+  top: calc(50% + (var(--task-frame-height) / 2) + var(--task-actions-offset));
+  transform: translateX(-50%);
+}
+
+.menu-emoji {
+  font-size: 20px;
+  line-height: 1;
+}
+
 .dashboard-logout {
   height: 42px;
   border: none;
@@ -218,6 +301,13 @@
   padding: 8px 12px 8px 4px;
 }
 
+.dashboard-menu-button.task-back-button {
+  width: min(90px, 27vw);
+  flex: 0 0 min(90px, 27vw);
+  gap: 0;
+  padding: 8px 0;
+}
+
 .dashboard-menu-button:hover {
   background: #7f8be3;
 }
@@ -227,17 +317,34 @@
   outline-offset: 2px;
 }
 
-.menu-emoji {
-  font-size: 20px;
-  line-height: 1;
-}
-
 .menu-text {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
 }
 @media (max-width: 520px) {
+  .task-page-container {
+    --task-frame-height: 56vh;
+    --task-header-offset: 18px;
+    --task-actions-offset: 18px;
+  }
+
+  .task-page-header {
+    gap: 10px;
+  }
+
+  .task-page-title {
+    font-size: 22px;
+  }
+
+  .task-frame {
+    padding: 18px;
+  }
+
+  .task-page-actions {
+    justify-content: flex-end;
+  }
+
   .birthday-inputs {
     gap: 6px;
   }

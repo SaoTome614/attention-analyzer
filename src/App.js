@@ -22,6 +22,30 @@ import {
 function App() {
   const isSignupPage = window.location.pathname === "/signup";
   const isDashboardPage = window.location.pathname === "/dashboard";
+  const taskPages = {
+    "/tasks/reaction-speed": {
+      title: "反応速度",
+      subtitle: "Reaction Speed",
+      emoji: "⚡"
+    },
+    "/tasks/inhibitory-control": {
+      title: "抑制制御",
+      subtitle: "Inhibitory Control",
+      emoji: "🛑"
+    },
+    "/tasks/sustained-attention": {
+      title: "持続性注意",
+      subtitle: "Sustained Attention",
+      emoji: "⏳"
+    },
+    "/tasks/dual-task": {
+      title: "二重課題",
+      subtitle: "Dual Task",
+      emoji: "🔀"
+    }
+  };
+  const currentTask = taskPages[window.location.pathname];
+  const isTaskPage = Boolean(currentTask);
   const currentYear = new Date().getFullYear();
   const minBirthYear = currentYear - 100;
 
@@ -232,28 +256,58 @@ function App() {
     window.location.href = "/";
   };
 
+  const handleNavigate = (path) => {
+    window.location.href = path;
+  };
+
+  if (isTaskPage) {
+    return (
+      <div className="app-container task-page-container">
+        <div className="task-page-header">
+          <span className="task-emoji task-page-emoji" aria-hidden="true">
+            {currentTask.emoji}
+          </span>
+          <div>
+            <h1 className="task-page-title">{currentTask.title}</h1>
+            <p className="task-page-subtitle">{currentTask.subtitle}</p>
+          </div>
+        </div>
+
+        <div className="task-frame" aria-label="認知課題表示エリア">
+          <p className="task-frame-label">この枠内で認知課題を提示します</p>
+        </div>
+
+        <div className="task-page-actions">
+          <button className="dashboard-menu-button task-back-button" type="button" onClick={() => handleNavigate("/dashboard")}>
+            <span className="menu-text">戻る</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (isDashboardPage) {
     return (
       <div className="app-container">
         <img src="/banner.png" alt="Banner" className="banner" />
 
         <div className="task-grid">
-          <button className="task-card" type="button">
+          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/reaction-speed")}>
             <span className="task-emoji" aria-hidden="true">⚡</span>
             <span className="task-title">反応速度</span>
             <span className="task-subtitle">Reaction Speed</span>
           </button>
-          <button className="task-card" type="button">
+          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/inhibitory-control")}>
             <span className="task-emoji" aria-hidden="true">🛑</span>
             <span className="task-title">抑制制御</span>
             <span className="task-subtitle">Inhibitory Control</span>
           </button>
-          <button className="task-card" type="button">
+          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/sustained-attention")}>
             <span className="task-emoji" aria-hidden="true">⏳</span>
             <span className="task-title">持続性注意</span>
             <span className="task-subtitle">Sustained Attention</span>
           </button>
-          <button className="task-card" type="button">
+          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/dual-task")}>
             <span className="task-emoji" aria-hidden="true">🔀</span>
             <span className="task-title">二重課題</span>
             <span className="task-subtitle">Dual Task</span>
