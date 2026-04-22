@@ -19,6 +19,7 @@ import {
   setDoc,
   where
 } from "firebase/firestore";
+import ReactionSpeed from "./tasks/ReactionSpeed";
 
 function App() {
   const pathname = window.location.pathname;
@@ -304,6 +305,15 @@ function App() {
 
     if (!protectedPageReady) {
       return null;
+    }
+
+    if (pathname === "/tasks/reaction-speed") {
+      return (
+        <ReactionSpeed
+          currentTask={currentTask}
+          onBack={() => handleNavigate("/dashboard")}
+        />
+      );
     }
 
     return (
