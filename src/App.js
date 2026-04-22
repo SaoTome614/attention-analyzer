@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./App.css";
 import { auth, db } from "./firebase";
 import {
   createUserWithEmailAndPassword,
+  onAuthStateChanged,
   signInWithEmailAndPassword,
   sendEmailVerification,
   signOut,
@@ -20,8 +21,9 @@ import {
 } from "firebase/firestore";
 
 function App() {
-  const isSignupPage = window.location.pathname === "/signup";
-  const isDashboardPage = window.location.pathname === "/dashboard";
+  const pathname = window.location.pathname;
+  const isSignupPage = pathname === "/signup";
+  const isDashboardPage = pathname === "/dashboard";
   const taskPages = {
     "/tasks/reaction-speed": {
       title: "反応速度",
@@ -44,8 +46,9 @@ function App() {
       emoji: "🔀"
     }
   };
-  const currentTask = taskPages[window.location.pathname];
+  const currentTask = taskPages[pathname];
   const isTaskPage = Boolean(currentTask);
+  const isProtectedPage = isDashboardPage || isTaskPage;
   const currentYear = new Date().getFullYear();
   const minBirthYear = currentYear - 100;
 
@@ -63,6 +66,38 @@ function App() {
   const [birthDay, setBirthDay] = useState("");
   const [signupMessage, setSignupMessage] = useState("");
   const [signupLoading, setSignupLoading] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [authUser, setAuthUser] = useState(auth.currentUser);
+  const [protectedPageReady, setProtectedPageReady] = useState(!isProtectedPage);
+  const dashboardUserName = authUser?.displayName || authUser?.email?.split("@")[0] || "ユーザー";
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+
+      if (user) {
+        if (isSignupPage || pathname === "/") {
+          window.location.replace("/dashboard");
+          return;
+        }
+
+        if (isProtectedPage) {
+          setProtectedPageReady(true);
+        }
+
+        return;
+      }
+
+      if (isProtectedPage) {
+        window.location.replace("/");
+        return;
+      }
+
+      setProtectedPageReady(true);
+    });
+
+    return unsubscribe;
+  }, [isProtectedPage, isSignupPage, pathname]);
 
   const normalizeTwoDigitInput = (value) => {
     const digits = value.replace(/\D/g, "");
@@ -247,13 +282,15 @@ function App() {
   };
 
   const handleLogout = async () => {
+    setIsLoggingOut(true);
+
     try {
-      await signOut(auth);
+      void signOut(auth);
     } catch (error) {
       console.error("ログアウト失敗:", error);
     }
 
-    window.location.href = "/";
+    window.location.replace("/");
   };
 
   const handleNavigate = (path) => {
@@ -261,6 +298,14 @@ function App() {
   };
 
   if (isTaskPage) {
+    if (isLoggingOut) {
+      return null;
+    }
+
+    if (!protectedPageReady) {
+      return null;
+    }
+
     return (
       <div className="app-container task-page-container">
         <div className="task-page-header">
@@ -287,6 +332,14 @@ function App() {
   }
 
   if (isDashboardPage) {
+    if (isLoggingOut) {
+      return null;
+    }
+
+    if (!protectedPageReady) {
+      return null;
+    }
+
     return (
       <div className="app-container">
         <img src="/banner.png" alt="Banner" className="banner" />
@@ -324,6 +377,7 @@ function App() {
             <span className="menu-text">ランキング</span>
           </button>
         </div>
+        <p className="dashboard-welcome">ようこそ、{dashboardUserName}さん！</p>
         <button className="dashboard-logout" type="button" onClick={handleLogout}>
           <span className="dashboard-logout-text">ログアウト</span>
         </button>

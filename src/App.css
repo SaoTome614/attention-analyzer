@@ -254,15 +254,32 @@
 }
 
 .dashboard-logout {
-  height: 42px;
+  align-self: center;
+  width: fit-content;
+  height: auto;
   border: none;
-  border-radius: 8px;
-  background: #090088;
-  color: #ffffff;
+  background: transparent;
+  color: #0b57d0;
   font-size: 14px;
   cursor: pointer;
-  width: min(324px, calc(88vw - 36px));
-  margin-top: 100px;
+  margin-top: 72px;
+  padding: 0;
+  border-radius: 0;
+}
+
+.dashboard-logout-text {
+  color: inherit;
+}
+
+.dashboard-welcome {
+  position: relative;
+  top: 48px;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: #000000;
+  text-align: center;
 }
 
 .dashboard-menu {
