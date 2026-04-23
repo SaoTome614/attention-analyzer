@@ -278,6 +278,24 @@
   line-height: 1.1;
 }
 
+.task-start-prompt {
+  animation: task-start-prompt-fade 1.6s ease-in-out infinite;
+}
+
+@keyframes task-start-prompt-fade {
+  0% {
+    opacity: 0.4;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.4;
+  }
+}
+
 .reaction-countdown {
   position: absolute;
   left: 50%;

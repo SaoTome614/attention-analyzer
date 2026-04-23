@@ -11,7 +11,7 @@ const AVERAGE_COUNTUP_DURATION_MS = 1200;
 function ReactionSpeed({ currentTask, onBack }) {
   const [isStarted, setIsStarted] = useState(false);
   const [phase, setPhase] = useState("idle");
-  const [displayText, setDisplayText] = useState("スペースキーを押してスタート");
+  const [displayText, setDisplayText] = useState("スペースキーを押して開始");
   const [countdown, setCountdown] = useState(0);
   const [averageMs, setAverageMs] = useState(null);
   const [animatedAverageMs, setAnimatedAverageMs] = useState(0);
@@ -351,7 +351,7 @@ function ReactionSpeed({ currentTask, onBack }) {
               <p className="reaction-average-value">{animatedAverageMs} ms</p>
             </div>
           ) : (
-            <p className={`reaction-main-text ${isReactionMsResult ? "reaction-main-text-large" : ""}`}>{displayText}</p>
+            <p className={`reaction-main-text ${isReactionMsResult ? "reaction-main-text-large" : ""} ${!isStarted && phase === "idle" ? "task-start-prompt" : ""}`}>{displayText}</p>
           )}
           {countdown > 0 && <p className="reaction-countdown">{countdown}</p>}
         </div>

@@ -22,7 +22,7 @@ function InhibitoryControl({ currentTask, onBack }) {
   const [isStarted, setIsStarted] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
   const [currentColor, setCurrentColor] = useState(null);
-  const [displayText, setDisplayText] = useState("スペースキーを押してスタート");
+  const [displayText, setDisplayText] = useState("スペースキーを押して開始");
   const [countdown, setCountdown] = useState(0);
   const [meterSlots, setMeterSlots] = useState(() => Array(TOTAL_ROUNDS).fill("empty"));
   const [mispressCount, setMispressCount] = useState(0);
@@ -322,7 +322,7 @@ function InhibitoryControl({ currentTask, onBack }) {
               aria-label={currentColor === "green" ? "緑色の円" : "赤色の円"}
             />
           ) : (
-            displayText && <p className="inhibitory-feedback">{displayText}</p>
+            displayText && <p className={`inhibitory-feedback ${!isStarted ? "task-start-prompt" : ""}`}>{displayText}</p>
           )}
           {countdown > 0 && <p className="reaction-countdown">{countdown}</p>}
         </div>
