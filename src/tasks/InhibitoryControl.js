@@ -1,0 +1,345 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+const TOTAL_ROUNDS = 25;
+const COUNTDOWN_SECONDS = 3;
+const NEXT_ROUND_DELAY_MS = 500;
+const RED_AUTO_ADVANCE_MS = 1000;
+const COUNTUP_DURATION_MS = 1200;
+
+function generateRoundColors() {
+  const sequence = Array(TOTAL_ROUNDS).fill("green");
+
+  for (let index = 0; index < TOTAL_ROUNDS; index += 1) {
+    if (Math.random() < 0.4) {
+      sequence[index] = "red";
+    }
+  }
+
+  return sequence;
+}
+
+function InhibitoryControl({ currentTask, onBack }) {
+  const [isStarted, setIsStarted] = useState(false);
+  const [isFinished, setIsFinished] = useState(false);
+  const [currentColor, setCurrentColor] = useState(null);
+  const [displayText, setDisplayText] = useState("スペースキーを押してスタート");
+  const [countdown, setCountdown] = useState(0);
+  const [meterSlots, setMeterSlots] = useState(() => Array(TOTAL_ROUNDS).fill("empty"));
+  const [mispressCount, setMispressCount] = useState(0);
+  const [redRoundCount, setRedRoundCount] = useState(0);
+  const [averageGreenReactionMs, setAverageGreenReactionMs] = useState(0);
+  const [animatedMispressCount, setAnimatedMispressCount] = useState(0);
+  const [animatedAverageGreenReactionMs, setAnimatedAverageGreenReactionMs] = useState(0);
+
+  const roundsRef = useRef([]);
+  const roundIndexRef = useRef(-1);
+  const greenStartTimeRef = useRef(null);
+  const greenReactionTimesRef = useRef([]);
+  const redRoundCountRef = useRef(0);
+  const mispressCountRef = useRef(0);
+  const nextRoundTimerRef = useRef(null);
+  const countdownIntervalRef = useRef(null);
+  const redAutoAdvanceTimerRef = useRef(null);
+  const resultAnimationFrameRef = useRef(null);
+
+  const clearTimers = useCallback(() => {
+    if (nextRoundTimerRef.current) {
+      clearTimeout(nextRoundTimerRef.current);
+      nextRoundTimerRef.current = null;
+    }
+
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
+
+    if (redAutoAdvanceTimerRef.current) {
+      clearTimeout(redAutoAdvanceTimerRef.current);
+      redAutoAdvanceTimerRef.current = null;
+    }
+  }, []);
+
+  const clearResultAnimation = useCallback(() => {
+    if (resultAnimationFrameRef.current) {
+      cancelAnimationFrame(resultAnimationFrameRef.current);
+      resultAnimationFrameRef.current = null;
+    }
+  }, []);
+
+  const updateMeterSlot = useCallback((index, status) => {
+    setMeterSlots((prev) => {
+      const next = [...prev];
+      next[index] = status;
+      return next;
+    });
+  }, []);
+
+  const finishTask = useCallback(() => {
+    clearTimers();
+    setCurrentColor(null);
+    setIsFinished(true);
+    setCountdown(0);
+    setDisplayText("");
+
+    const totalGreenReaction = greenReactionTimesRef.current.reduce((sum, value) => sum + value, 0);
+    const average =
+      greenReactionTimesRef.current.length > 0
+        ? Math.round(totalGreenReaction / greenReactionTimesRef.current.length)
+        : 0;
+
+    setMispressCount(mispressCountRef.current);
+    setRedRoundCount(redRoundCountRef.current);
+    setAverageGreenReactionMs(average);
+  }, [clearTimers]);
+
+  const showRound = useCallback((nextIndex) => {
+    if (nextIndex >= TOTAL_ROUNDS) {
+      finishTask();
+      return;
+    }
+
+    const nextColor = roundsRef.current[nextIndex];
+
+    roundIndexRef.current = nextIndex;
+    setCurrentColor(nextColor);
+    setDisplayText("");
+    setCountdown(0);
+
+    if (nextColor === "green") {
+      greenStartTimeRef.current = performance.now();
+    } else {
+      greenStartTimeRef.current = null;
+      redRoundCountRef.current += 1;
+      setRedRoundCount(redRoundCountRef.current);
+    }
+
+    if (nextColor === "red") {
+      redAutoAdvanceTimerRef.current = setTimeout(() => {
+        const activeIndex = roundIndexRef.current;
+
+        if (activeIndex !== nextIndex || roundsRef.current[activeIndex] !== "red") {
+          return;
+        }
+
+        clearTimers();
+        updateMeterSlot(activeIndex, "success");
+        setCurrentColor(null);
+
+        nextRoundTimerRef.current = setTimeout(() => {
+          showRound(activeIndex + 1);
+        }, NEXT_ROUND_DELAY_MS);
+      }, RED_AUTO_ADVANCE_MS);
+    }
+  }, [clearTimers, finishTask, updateMeterSlot]);
+
+  const completeCurrentRound = useCallback(() => {
+    const activeIndex = roundIndexRef.current;
+
+    if (activeIndex < 0 || activeIndex >= TOTAL_ROUNDS) {
+      return;
+    }
+
+    const activeColor = roundsRef.current[activeIndex];
+    const meterStatus = activeColor === "green" ? "success" : "fail";
+
+    if (activeColor === "green" && greenStartTimeRef.current) {
+      const reactionMs = Math.max(0, Math.round(performance.now() - greenStartTimeRef.current));
+      greenReactionTimesRef.current = [...greenReactionTimesRef.current, reactionMs];
+    }
+
+    if (activeColor === "red") {
+      mispressCountRef.current += 1;
+      setMispressCount(mispressCountRef.current);
+    }
+
+    clearTimers();
+    updateMeterSlot(activeIndex, meterStatus);
+    setCurrentColor(null);
+    setDisplayText("");
+    greenStartTimeRef.current = null;
+
+    nextRoundTimerRef.current = setTimeout(() => {
+      showRound(activeIndex + 1);
+    }, NEXT_ROUND_DELAY_MS);
+  }, [clearTimers, showRound, updateMeterSlot]);
+
+  const beginInitialCountdown = useCallback(() => {
+    clearTimers();
+    setCountdown(COUNTDOWN_SECONDS);
+    setDisplayText("");
+
+    let remaining = COUNTDOWN_SECONDS;
+
+    countdownIntervalRef.current = setInterval(() => {
+      remaining -= 1;
+      setCountdown(remaining);
+
+      if (remaining <= 0) {
+        if (countdownIntervalRef.current) {
+          clearInterval(countdownIntervalRef.current);
+          countdownIntervalRef.current = null;
+        }
+
+        showRound(0);
+      }
+    }, 1000);
+  }, [clearTimers, showRound]);
+
+  const startTask = useCallback(() => {
+    if (isStarted) {
+      return;
+    }
+
+    roundsRef.current = generateRoundColors();
+    roundIndexRef.current = -1;
+    greenStartTimeRef.current = null;
+    greenReactionTimesRef.current = [];
+    redRoundCountRef.current = 0;
+    mispressCountRef.current = 0;
+    setIsStarted(true);
+    setIsFinished(false);
+    setCurrentColor(null);
+    setDisplayText("");
+    setMispressCount(0);
+    setRedRoundCount(0);
+    setAverageGreenReactionMs(0);
+    setAnimatedMispressCount(0);
+    setAnimatedAverageGreenReactionMs(0);
+    setMeterSlots(Array(TOTAL_ROUNDS).fill("empty"));
+    beginInitialCountdown();
+  }, [beginInitialCountdown, isStarted]);
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.code !== "Space") {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (!isStarted) {
+        startTask();
+        return;
+      }
+
+      if (isFinished || !currentColor) {
+        return;
+      }
+
+      completeCurrentRound();
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [completeCurrentRound, currentColor, isFinished, isStarted, startTask]);
+
+  useEffect(() => {
+    if (!isFinished) {
+      clearResultAnimation();
+      setAnimatedMispressCount(0);
+      setAnimatedAverageGreenReactionMs(0);
+      return;
+    }
+
+    clearResultAnimation();
+
+    if (mispressCount <= 0 && averageGreenReactionMs <= 0) {
+      setAnimatedMispressCount(0);
+      setAnimatedAverageGreenReactionMs(0);
+      return;
+    }
+
+    const startAt = performance.now();
+
+    const animate = (now) => {
+      const elapsed = now - startAt;
+      const progress = Math.min(1, elapsed / COUNTUP_DURATION_MS);
+      const easedProgress = 1 - Math.pow(1 - progress, 3);
+      const nextMispressValue = Math.round(mispressCount * easedProgress);
+      const nextAverageValue = Math.round(averageGreenReactionMs * easedProgress);
+
+      setAnimatedMispressCount(nextMispressValue);
+      setAnimatedAverageGreenReactionMs(nextAverageValue);
+
+      if (progress < 1) {
+        resultAnimationFrameRef.current = requestAnimationFrame(animate);
+      } else {
+        resultAnimationFrameRef.current = null;
+      }
+    };
+
+    resultAnimationFrameRef.current = requestAnimationFrame(animate);
+
+    return () => {
+      clearResultAnimation();
+    };
+  }, [averageGreenReactionMs, clearResultAnimation, isFinished, mispressCount]);
+
+  useEffect(() => {
+    return () => {
+      clearTimers();
+      clearResultAnimation();
+    };
+  }, [clearResultAnimation, clearTimers]);
+
+  return (
+    <div className="app-container task-page-container">
+      <div className="task-page-header">
+        <span className="task-emoji task-page-emoji" aria-hidden="true">
+          {currentTask.emoji}
+        </span>
+        <div className="reaction-title-block">
+          <h1 className="task-page-title">{currentTask.title}</h1>
+          <div className="reaction-subtitle-row">
+            <p className="task-page-subtitle">{currentTask.subtitle}</p>
+            <p className="reaction-rule reaction-rule-inline">
+              <span className="inhibitory-word-green">緑色</span>の円が現れたらスペースキーを押し、<span className="inhibitory-word-red">赤色</span>の場合は無視してください
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="task-frame inhibitory-frame" aria-label="抑制制御課題">
+        <div className="inhibitory-content">
+          {isFinished ? (
+            <div className="inhibitory-result-block">
+              <div className="inhibitory-result-section">
+                <p className="reaction-average-label inhibitory-result-label"><span className="inhibitory-word-green">緑色</span>の平均反応時間</p>
+                <p className="reaction-average-value inhibitory-result-value">{animatedAverageGreenReactionMs} ms</p>
+              </div>
+              <div className="inhibitory-result-spacer" aria-hidden="true" />
+              <div className="inhibitory-result-section">
+                <p className="reaction-average-label inhibitory-result-label"><span className="inhibitory-word-red">赤色</span>の押し間違い</p>
+                <p className="reaction-average-value inhibitory-result-value inhibitory-mispress-value">{redRoundCount}回中 {animatedMispressCount}回</p>
+              </div>
+            </div>
+          ) : currentColor ? (
+            <span
+              className={`inhibitory-circle inhibitory-circle-${currentColor}`}
+              aria-label={currentColor === "green" ? "緑色の円" : "赤色の円"}
+            />
+          ) : (
+            displayText && <p className="inhibitory-feedback">{displayText}</p>
+          )}
+          {countdown > 0 && <p className="reaction-countdown">{countdown}</p>}
+        </div>
+      </div>
+
+      <div className="task-page-actions inhibitory-actions">
+        <div className="reaction-meter inhibitory-meter" aria-label="進捗メーター">
+          {meterSlots.map((slot, index) => (
+            <span key={index} className={`reaction-meter-cell reaction-meter-cell-${slot}`} aria-hidden="true" />
+          ))}
+        </div>
+        <button className="dashboard-menu-button task-back-button" type="button" onClick={onBack}>
+          <span className="menu-text">戻る</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default InhibitoryControl;

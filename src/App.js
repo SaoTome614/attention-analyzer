@@ -20,6 +20,7 @@ import {
   where
 } from "firebase/firestore";
 import ReactionSpeed from "./tasks/ReactionSpeed";
+import InhibitoryControl from "./tasks/InhibitoryControl";
 
 function App() {
   const pathname = window.location.pathname;
@@ -310,6 +311,15 @@ function App() {
     if (pathname === "/tasks/reaction-speed") {
       return (
         <ReactionSpeed
+          currentTask={currentTask}
+          onBack={() => handleNavigate("/dashboard")}
+        />
+      );
+    }
+
+    if (pathname === "/tasks/inhibitory-control") {
+      return (
+        <InhibitoryControl
           currentTask={currentTask}
           onBack={() => handleNavigate("/dashboard")}
         />
