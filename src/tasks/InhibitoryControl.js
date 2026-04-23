@@ -10,7 +10,7 @@ function generateRoundColors() {
   const sequence = Array(TOTAL_ROUNDS).fill("green");
 
   for (let index = 0; index < TOTAL_ROUNDS; index += 1) {
-    if (Math.random() < 0.4) {
+    if (Math.random() < 0.35) {
       sequence[index] = "red";
     }
   }

@@ -422,7 +422,7 @@
   width: min(180px, 32vw);
   aspect-ratio: 1 / 1;
   border-radius: 50%;
-  border: 8px solid transparent;
+  border: 6px solid transparent;
   box-sizing: border-box;
 }
 
