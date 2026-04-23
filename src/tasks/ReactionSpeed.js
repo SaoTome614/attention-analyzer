@@ -5,6 +5,8 @@ const MIN_GREEN_DELAY_MS = 3000;
 const MAX_GREEN_DELAY_MS = 5000;
 const REACTION_WINDOW_MS = 1000;
 const COUNTDOWN_SECONDS = 3;
+const FINAL_RESULT_DISPLAY_MS = 3000;
+const AVERAGE_COUNTUP_DURATION_MS = 1200;
 
 function ReactionSpeed({ currentTask, onBack }) {
   const [isStarted, setIsStarted] = useState(false);
@@ -12,6 +14,7 @@ function ReactionSpeed({ currentTask, onBack }) {
   const [displayText, setDisplayText] = useState("スペースキーを押してスタート");
   const [countdown, setCountdown] = useState(0);
   const [averageMs, setAverageMs] = useState(null);
+  const [animatedAverageMs, setAnimatedAverageMs] = useState(0);
   const [successTimes, setSuccessTimes] = useState([]);
   const [roundsCompleted, setRoundsCompleted] = useState(0);
   const [meterSlots, setMeterSlots] = useState(() => Array(TARGET_SUCCESS_COUNT).fill("empty"));
@@ -20,6 +23,8 @@ function ReactionSpeed({ currentTask, onBack }) {
   const greenTimerRef = useRef(null);
   const timeoutTimerRef = useRef(null);
   const countdownIntervalRef = useRef(null);
+  const finalResultTimerRef = useRef(null);
+  const averageAnimationFrameRef = useRef(null);
   const finishedRef = useRef(false);
   const successTimesRef = useRef([]);
   const roundsCompletedRef = useRef(0);
@@ -42,6 +47,20 @@ function ReactionSpeed({ currentTask, onBack }) {
     if (countdownIntervalRef.current) {
       clearInterval(countdownIntervalRef.current);
       countdownIntervalRef.current = null;
+    }
+  };
+
+  const clearFinalResultTimer = () => {
+    if (finalResultTimerRef.current) {
+      clearTimeout(finalResultTimerRef.current);
+      finalResultTimerRef.current = null;
+    }
+  };
+
+  const clearAverageAnimationFrame = () => {
+    if (averageAnimationFrameRef.current) {
+      cancelAnimationFrame(averageAnimationFrameRef.current);
+      averageAnimationFrameRef.current = null;
     }
   };
 
@@ -71,6 +90,16 @@ function ReactionSpeed({ currentTask, onBack }) {
     setCountdown(0);
     clearRoundTimers();
     clearCountdownTimer();
+    clearFinalResultTimer();
+  };
+
+  const scheduleTaskFinish = (times) => {
+    clearCountdownTimer();
+    clearFinalResultTimer();
+
+    finalResultTimerRef.current = setTimeout(() => {
+      endTask(times);
+    }, FINAL_RESULT_DISPLAY_MS);
   };
 
   const startRound = () => {
@@ -138,7 +167,7 @@ function ReactionSpeed({ currentTask, onBack }) {
       roundsCompletedRef.current = nextRoundsCompleted;
 
       if (nextRoundsCompleted >= TARGET_SUCCESS_COUNT) {
-        endTask(nextSuccessTimes);
+        scheduleTaskFinish(nextSuccessTimes);
       } else {
         beginCountdownToNext();
       }
@@ -159,7 +188,7 @@ function ReactionSpeed({ currentTask, onBack }) {
       roundsCompletedRef.current = nextRoundsCompleted;
 
       if (nextRoundsCompleted >= TARGET_SUCCESS_COUNT) {
-        endTask(successTimesRef.current);
+        scheduleTaskFinish(successTimesRef.current);
       } else {
         beginCountdownToNext();
       }
@@ -178,11 +207,14 @@ function ReactionSpeed({ currentTask, onBack }) {
     setIsStarted(true);
     finishedRef.current = false;
     setAverageMs(null);
+    setAnimatedAverageMs(0);
     setSuccessTimes([]);
     setRoundsCompleted(0);
     successTimesRef.current = [];
     roundsCompletedRef.current = 0;
     setMeterSlots(Array(TARGET_SUCCESS_COUNT).fill("empty"));
+    clearFinalResultTimer();
+    clearAverageAnimationFrame();
     startRound();
   };
 
@@ -230,9 +262,48 @@ function ReactionSpeed({ currentTask, onBack }) {
   }, [isStarted, phase]);
 
   useEffect(() => {
+    if (phase !== "finished" || averageMs === null) {
+      return;
+    }
+
+    clearAverageAnimationFrame();
+    setAnimatedAverageMs(0);
+
+    if (averageMs <= 0) {
+      setAnimatedAverageMs(0);
+      return;
+    }
+
+    const startAt = performance.now();
+
+    const animate = (now) => {
+      const elapsed = now - startAt;
+      const progress = Math.min(1, elapsed / AVERAGE_COUNTUP_DURATION_MS);
+      const easedProgress = 1 - Math.pow(1 - progress, 3);
+      const nextValue = Math.round(averageMs * easedProgress);
+
+      setAnimatedAverageMs(nextValue);
+
+      if (progress < 1) {
+        averageAnimationFrameRef.current = requestAnimationFrame(animate);
+      } else {
+        averageAnimationFrameRef.current = null;
+      }
+    };
+
+    averageAnimationFrameRef.current = requestAnimationFrame(animate);
+
+    return () => {
+      clearAverageAnimationFrame();
+    };
+  }, [averageMs, phase]);
+
+  useEffect(() => {
     return () => {
       clearRoundTimers();
       clearCountdownTimer();
+      clearFinalResultTimer();
+      clearAverageAnimationFrame();
     };
   }, []);
 
@@ -277,7 +348,7 @@ function ReactionSpeed({ currentTask, onBack }) {
           {showAverageResult ? (
             <div className="reaction-average-block">
               <p className="reaction-average-label">平均</p>
-              <p className="reaction-average-value">{averageMs} ms</p>
+              <p className="reaction-average-value">{animatedAverageMs} ms</p>
             </div>
           ) : (
             <p className={`reaction-main-text ${isReactionMsResult ? "reaction-main-text-large" : ""}`}>{displayText}</p>
@@ -296,7 +367,6 @@ function ReactionSpeed({ currentTask, onBack }) {
           className="dashboard-menu-button task-back-button"
           type="button"
           onClick={onBack}
-          disabled={isStarted && phase !== "finished"}
         >
           <span className="menu-text">戻る</span>
         </button>
