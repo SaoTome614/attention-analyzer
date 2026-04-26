@@ -21,6 +21,7 @@ import {
 } from "firebase/firestore";
 import ReactionSpeed from "./tasks/ReactionSpeed";
 import InhibitoryControl from "./tasks/InhibitoryControl";
+import DualTask from "./tasks/DualTask";
 
 function App() {
   const pathname = window.location.pathname;
@@ -320,6 +321,15 @@ function App() {
     if (pathname === "/tasks/inhibitory-control") {
       return (
         <InhibitoryControl
+          currentTask={currentTask}
+          onBack={() => handleNavigate("/dashboard")}
+        />
+      );
+    }
+
+    if (pathname === "/tasks/dual-task") {
+      return (
+        <DualTask
           currentTask={currentTask}
           onBack={() => handleNavigate("/dashboard")}
         />
