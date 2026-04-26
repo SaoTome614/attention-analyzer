@@ -6,6 +6,10 @@ const NEXT_ROUND_DELAY_MS = 500;
 const RED_AUTO_ADVANCE_MS = 1000;
 const COUNTUP_DURATION_MS = 1200;
 
+function formatPercentage(value) {
+  return value.toFixed(1);
+}
+
 function generateRoundColors() {
   const sequence = Array(TOTAL_ROUNDS).fill("green");
 
@@ -21,6 +25,7 @@ function generateRoundColors() {
 function InhibitoryControl({ currentTask, onBack }) {
   const [isStarted, setIsStarted] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
+  const [isResultAnimationDone, setIsResultAnimationDone] = useState(false);
   const [currentColor, setCurrentColor] = useState(null);
   const [displayText, setDisplayText] = useState("スペースキーを押して開始");
   const [countdown, setCountdown] = useState(0);
@@ -28,7 +33,7 @@ function InhibitoryControl({ currentTask, onBack }) {
   const [mispressCount, setMispressCount] = useState(0);
   const [redRoundCount, setRedRoundCount] = useState(0);
   const [averageGreenReactionMs, setAverageGreenReactionMs] = useState(0);
-  const [animatedMispressCount, setAnimatedMispressCount] = useState(0);
+  const [animatedRedIgnoreRate, setAnimatedRedIgnoreRate] = useState(0);
   const [animatedAverageGreenReactionMs, setAnimatedAverageGreenReactionMs] = useState(0);
 
   const roundsRef = useRef([]);
@@ -78,6 +83,8 @@ function InhibitoryControl({ currentTask, onBack }) {
     clearTimers();
     setCurrentColor(null);
     setIsFinished(true);
+    setIsStarted(false);
+    setIsResultAnimationDone(false);
     setCountdown(0);
     setDisplayText("");
 
@@ -198,12 +205,13 @@ function InhibitoryControl({ currentTask, onBack }) {
     mispressCountRef.current = 0;
     setIsStarted(true);
     setIsFinished(false);
+    setIsResultAnimationDone(false);
     setCurrentColor(null);
     setDisplayText("");
     setMispressCount(0);
     setRedRoundCount(0);
     setAverageGreenReactionMs(0);
-    setAnimatedMispressCount(0);
+    setAnimatedRedIgnoreRate(0);
     setAnimatedAverageGreenReactionMs(0);
     setMeterSlots(Array(TOTAL_ROUNDS).fill("empty"));
     beginInitialCountdown();
@@ -218,6 +226,10 @@ function InhibitoryControl({ currentTask, onBack }) {
       event.preventDefault();
 
       if (!isStarted) {
+        if (isFinished && !isResultAnimationDone) {
+          return;
+        }
+
         startTask();
         return;
       }
@@ -234,23 +246,28 @@ function InhibitoryControl({ currentTask, onBack }) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [completeCurrentRound, currentColor, isFinished, isStarted, startTask]);
+  }, [completeCurrentRound, currentColor, isFinished, isResultAnimationDone, isStarted, startTask]);
 
   useEffect(() => {
     if (!isFinished) {
       clearResultAnimation();
-      setAnimatedMispressCount(0);
+      setIsResultAnimationDone(false);
+      setAnimatedRedIgnoreRate(0);
       setAnimatedAverageGreenReactionMs(0);
       return;
     }
 
     clearResultAnimation();
+    setIsResultAnimationDone(false);
 
-    if (mispressCount <= 0 && averageGreenReactionMs <= 0) {
-      setAnimatedMispressCount(0);
+    if (redRoundCount <= 0 && averageGreenReactionMs <= 0) {
+      setAnimatedRedIgnoreRate(0);
       setAnimatedAverageGreenReactionMs(0);
+      setIsResultAnimationDone(true);
       return;
     }
+
+    const targetRedIgnoreRate = redRoundCount > 0 ? ((redRoundCount - mispressCount) / redRoundCount) * 100 : 0;
 
     const startAt = performance.now();
 
@@ -258,16 +275,17 @@ function InhibitoryControl({ currentTask, onBack }) {
       const elapsed = now - startAt;
       const progress = Math.min(1, elapsed / COUNTUP_DURATION_MS);
       const easedProgress = 1 - Math.pow(1 - progress, 3);
-      const nextMispressValue = Math.round(mispressCount * easedProgress);
+      const nextRedIgnoreRate = Math.round((100 - (100 - targetRedIgnoreRate) * easedProgress) * 10) / 10;
       const nextAverageValue = Math.round(averageGreenReactionMs * easedProgress);
 
-      setAnimatedMispressCount(nextMispressValue);
+      setAnimatedRedIgnoreRate(nextRedIgnoreRate);
       setAnimatedAverageGreenReactionMs(nextAverageValue);
 
       if (progress < 1) {
         resultAnimationFrameRef.current = requestAnimationFrame(animate);
       } else {
         resultAnimationFrameRef.current = null;
+        setIsResultAnimationDone(true);
       }
     };
 
@@ -276,7 +294,7 @@ function InhibitoryControl({ currentTask, onBack }) {
     return () => {
       clearResultAnimation();
     };
-  }, [averageGreenReactionMs, clearResultAnimation, isFinished, mispressCount]);
+  }, [averageGreenReactionMs, clearResultAnimation, isFinished, mispressCount, redRoundCount]);
 
   useEffect(() => {
     return () => {
@@ -312,8 +330,8 @@ function InhibitoryControl({ currentTask, onBack }) {
               </div>
               <div className="inhibitory-result-spacer" aria-hidden="true" />
               <div className="inhibitory-result-section">
-                <p className="reaction-average-label inhibitory-result-label"><span className="inhibitory-word-red">赤色</span>の押し間違い</p>
-                <p className="reaction-average-value inhibitory-result-value inhibitory-mispress-value">{redRoundCount}回中 {animatedMispressCount}回</p>
+                <p className="reaction-average-label inhibitory-result-label"><span className="inhibitory-word-red">赤色</span>を無視できた割合</p>
+                <p className="reaction-average-value inhibitory-result-value">{formatPercentage(animatedRedIgnoreRate)} %</p>
               </div>
             </div>
           ) : currentColor ? (
@@ -323,6 +341,9 @@ function InhibitoryControl({ currentTask, onBack }) {
             />
           ) : (
             displayText && <p className={`inhibitory-feedback ${!isStarted ? "task-start-prompt" : ""}`}>{displayText}</p>
+          )}
+          {isFinished && isResultAnimationDone && (
+            <p className="reaction-rule task-start-prompt task-retry-prompt">スペースキーを押してリトライ</p>
           )}
           {countdown > 0 && <p className="reaction-countdown">{countdown}</p>}
         </div>

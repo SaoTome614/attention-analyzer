@@ -282,6 +282,20 @@
   animation: task-start-prompt-fade 1.6s ease-in-out infinite;
 }
 
+.task-retry-prompt {
+  position: absolute;
+  left: 50%;
+  top: calc(75% + 62px);
+  transform: translate(-50%, -50%);
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.reaction-rule.task-retry-prompt {
+  font-size: 18.75px;
+}
+
 @keyframes task-start-prompt-fade {
   0% {
     opacity: 0.4;
@@ -518,12 +532,8 @@
   margin: 0;
 }
 
-.inhibitory-mispress-value {
-  margin-top: 4.5px;
-}
-
 .inhibitory-result-spacer {
-  height: 52px;
+  height: 50px;
 }
 
 .inhibitory-round-count {

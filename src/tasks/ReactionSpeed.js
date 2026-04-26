@@ -11,6 +11,7 @@ const AVERAGE_COUNTUP_DURATION_MS = 1200;
 function ReactionSpeed({ currentTask, onBack }) {
   const [isStarted, setIsStarted] = useState(false);
   const [phase, setPhase] = useState("idle");
+  const [isResultAnimationDone, setIsResultAnimationDone] = useState(false);
   const [displayText, setDisplayText] = useState("スペースキーを押して開始");
   const [countdown, setCountdown] = useState(0);
   const [averageMs, setAverageMs] = useState(null);
@@ -81,6 +82,8 @@ function ReactionSpeed({ currentTask, onBack }) {
   const endTask = (times) => {
     finishedRef.current = true;
     setPhase("finished");
+    setIsStarted(false);
+    setIsResultAnimationDone(false);
 
     const average = times.length > 0
       ? Math.round(times.reduce((total, value) => total + value, 0) / times.length)
@@ -205,6 +208,7 @@ function ReactionSpeed({ currentTask, onBack }) {
     }
 
     setIsStarted(true);
+    setIsResultAnimationDone(false);
     finishedRef.current = false;
     setAverageMs(null);
     setAnimatedAverageMs(0);
@@ -233,6 +237,10 @@ function ReactionSpeed({ currentTask, onBack }) {
       event.preventDefault();
 
       if (!isStarted) {
+        if (phase === "finished" && !isResultAnimationDone) {
+          return;
+        }
+
         if (startTaskRef.current) {
           startTaskRef.current();
         }
@@ -259,18 +267,21 @@ function ReactionSpeed({ currentTask, onBack }) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [isStarted, phase]);
+  }, [isResultAnimationDone, isStarted, phase]);
 
   useEffect(() => {
     if (phase !== "finished" || averageMs === null) {
+      setIsResultAnimationDone(false);
       return;
     }
 
     clearAverageAnimationFrame();
     setAnimatedAverageMs(0);
+    setIsResultAnimationDone(false);
 
     if (averageMs <= 0) {
       setAnimatedAverageMs(0);
+      setIsResultAnimationDone(true);
       return;
     }
 
@@ -288,6 +299,7 @@ function ReactionSpeed({ currentTask, onBack }) {
         averageAnimationFrameRef.current = requestAnimationFrame(animate);
       } else {
         averageAnimationFrameRef.current = null;
+        setIsResultAnimationDone(true);
       }
     };
 
@@ -352,6 +364,9 @@ function ReactionSpeed({ currentTask, onBack }) {
             </div>
           ) : (
             <p className={`reaction-main-text ${isReactionMsResult ? "reaction-main-text-large" : ""} ${!isStarted && phase === "idle" ? "task-start-prompt" : ""}`}>{displayText}</p>
+          )}
+          {phase === "finished" && isResultAnimationDone && (
+            <p className="reaction-rule task-start-prompt task-retry-prompt">スペースキーを押してリトライ</p>
           )}
           {countdown > 0 && <p className="reaction-countdown">{countdown}</p>}
         </div>
