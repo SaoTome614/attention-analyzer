@@ -137,7 +137,7 @@ function DualTask({ currentTask, onBack }) {
         </div>
       </div>
 
-      <div className="task-frame dual-task-frame" aria-label="二重課題">
+      <div className="task-frame dual-task-frame" aria-label="マルチタスク">
         <div className="dual-task-content" ref={taskContentRef}>
           {circleVisible && (
             <button

@@ -21,7 +21,7 @@ import {
 } from "firebase/firestore";
 import ReactionSpeed from "./tasks/ReactionSpeed";
 import InhibitoryControl from "./tasks/InhibitoryControl";
-import DualTask from "./tasks/DualTask";
+import DualTask from "./tasks/MultiTask";
 
 function App() {
   const pathname = window.location.pathname;
@@ -44,8 +44,8 @@ function App() {
       emoji: "⏳"
     },
     "/tasks/dual-task": {
-      title: "二重課題",
-      subtitle: "Dual Task",
+      title: "マルチタスク",
+      subtitle: "Multi Task",
       emoji: "🔀"
     }
   };
@@ -392,8 +392,8 @@ function App() {
           </button>
           <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/dual-task")}>
             <span className="task-emoji" aria-hidden="true">🔀</span>
-            <span className="task-title">二重課題</span>
-            <span className="task-subtitle">Dual Task</span>
+            <span className="task-title">マルチタスク</span>
+            <span className="task-subtitle">Multi Task</span>
           </button>
         </div>
 
