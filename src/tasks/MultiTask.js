@@ -1,20 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const TASK_DURATION_SECONDS = 30;
-const RANDOM_POSITION_MAX_TRIES = 40;
 const CIRCLE_MIN_DIAMETER_PX = 42;
 const CIRCLE_MAX_DIAMETER_PX = 65;
 const CIRCLE_WIDTH_VW = 5.2;
-
-function createRandomCirclePosition() {
-  const horizontalPadding = 12;
-  const verticalPadding = 14;
-
-  return {
-    x: horizontalPadding + Math.random() * (100 - horizontalPadding * 2),
-    y: verticalPadding + Math.random() * (100 - verticalPadding * 2)
-  };
-}
 
 function getCircleDiameterPx() {
   if (typeof window === "undefined") {
@@ -25,31 +14,84 @@ function getCircleDiameterPx() {
   return Math.max(CIRCLE_MIN_DIAMETER_PX, Math.min(responsiveSize, CIRCLE_MAX_DIAMETER_PX));
 }
 
-function getDistancePx(positionA, positionB, containerRect) {
-  const dx = ((positionA.x - positionB.x) / 100) * containerRect.width;
-  const dy = ((positionA.y - positionB.y) / 100) * containerRect.height;
 
-  return Math.hypot(dx, dy);
-}
+function createRandomCirclePositionWithConstraints(containerRect, diameterPx, spacebarTopPx, previousPosition, minimumDistancePx) {
+  const minXpx = diameterPx;
+  const maxXpx = containerRect.width - diameterPx;
+  const minYpx = diameterPx;
+  const maxYpx = spacebarTopPx - diameterPx;
 
-function createRandomCirclePositionWithMargin(containerRect, diameterPx) {
-  const paddingPercentX = (diameterPx / containerRect.width) * 100;
-  const paddingPercentY = (diameterPx / containerRect.height) * 100;
+  const fallbackXpx = containerRect.width / 2;
+  const fallbackYpx = Math.max(minYpx, Math.min(containerRect.height / 2, maxYpx));
+
+  let randomXpx = maxXpx > minXpx ? minXpx + Math.random() * (maxXpx - minXpx) : fallbackXpx;
+  let randomYpx = maxYpx > minYpx ? minYpx + Math.random() * (maxYpx - minYpx) : fallbackYpx;
+
+  if (previousPosition && minimumDistancePx > 0) {
+    const previousXpx = (previousPosition.x / 100) * containerRect.width;
+    const previousYpx = (previousPosition.y / 100) * containerRect.height;
+
+    let dx = randomXpx - previousXpx;
+    let dy = randomYpx - previousYpx;
+    let distance = Math.hypot(dx, dy);
+
+    if (distance < minimumDistancePx) {
+      if (distance < 1e-6) {
+        dx = 1;
+        dy = 0;
+        distance = 1;
+      }
+
+      const scale = minimumDistancePx / distance;
+      randomXpx = previousXpx + dx * scale;
+      randomYpx = previousYpx + dy * scale;
+
+      randomXpx = Math.max(minXpx, Math.min(randomXpx, maxXpx));
+      randomYpx = Math.max(minYpx, Math.min(randomYpx, maxYpx));
+
+      const adjustedDistance = Math.hypot(randomXpx - previousXpx, randomYpx - previousYpx);
+
+      if (adjustedDistance < minimumDistancePx) {
+        const corners = [
+          { x: minXpx, y: minYpx },
+          { x: minXpx, y: maxYpx },
+          { x: maxXpx, y: minYpx },
+          { x: maxXpx, y: maxYpx }
+        ];
+
+        let farthestCorner = corners[0];
+        let farthestDistance = Math.hypot(corners[0].x - previousXpx, corners[0].y - previousYpx);
+
+        for (let index = 1; index < corners.length; index += 1) {
+          const cornerDistance = Math.hypot(corners[index].x - previousXpx, corners[index].y - previousYpx);
+          if (cornerDistance > farthestDistance) {
+            farthestDistance = cornerDistance;
+            farthestCorner = corners[index];
+          }
+        }
+
+        randomXpx = farthestCorner.x;
+        randomYpx = farthestCorner.y;
+      }
+    }
+  }
 
   return {
-    x: paddingPercentX + Math.random() * (100 - paddingPercentX * 2),
-    y: paddingPercentY + Math.random() * (100 - paddingPercentY * 2)
+    x: (randomXpx / containerRect.width) * 100,
+    y: (randomYpx / containerRect.height) * 100
   };
 }
 
-function DualTask({ currentTask, onBack }) {
+function MultiTask({ currentTask, onBack }) {
   const [secondsLeft, setSecondsLeft] = useState(TASK_DURATION_SECONDS);
-  const [isRunning, setIsRunning] = useState(true);
+  const [isRunning, setIsRunning] = useState(false);
+  const [started, setStarted] = useState(false);
   const [circleVisible, setCircleVisible] = useState(true);
-  const [circlePosition, setCirclePosition] = useState(() => createRandomCirclePosition());
+  const [circlePosition, setCirclePosition] = useState({ x: 50, y: 20 });
 
   const countdownIntervalRef = useRef(null);
   const taskContentRef = useRef(null);
+  const startPromptRef = useRef(null);
 
   const clearCountdownTimer = useCallback(() => {
     if (countdownIntervalRef.current) {
@@ -66,37 +108,29 @@ function DualTask({ currentTask, onBack }) {
         const containerRect = taskContentRef.current?.getBoundingClientRect();
 
         if (!containerRect || containerRect.width <= 0 || containerRect.height <= 0) {
-          return createRandomCirclePosition();
+          return { x: 50, y: 20 };
         }
 
-        const minimumDistancePx = getCircleDiameterPx() * 2;
-        let fallbackPosition = createRandomCirclePosition();
+        const diameterPx = getCircleDiameterPx();
+        const circleRadiusPx = Math.round(diameterPx / 2);
+        const localSpacebarHeightPx = Math.round(36 * 1.5);
+        const localSpacebarBottomPx = Math.max(0, circleRadiusPx - Math.round(localSpacebarHeightPx / 2));
+        const spacebarTopPx = containerRect.height - localSpacebarBottomPx - localSpacebarHeightPx;
+        const minimumDistancePx = diameterPx * 2;
 
-        for (let index = 0; index < RANDOM_POSITION_MAX_TRIES; index += 1) {
-          const candidate = createRandomCirclePositionWithMargin(containerRect, minimumDistancePx);
-
-          if (!previousPosition || getDistancePx(candidate, previousPosition, containerRect) >= minimumDistancePx) {
-            return candidate;
-          }
-
-          fallbackPosition = candidate;
-        }
-
-        return fallbackPosition;
+        return createRandomCirclePositionWithConstraints(
+          containerRect,
+          diameterPx,
+          spacebarTopPx,
+          previousPosition,
+          minimumDistancePx
+        );
       });
       setCircleVisible(true);
     });
   }, []);
 
-  const handleCircleClick = useCallback(() => {
-    if (!isRunning) {
-      return;
-    }
-
-    showNextCircle();
-  }, [isRunning, showNextCircle]);
-
-  useEffect(() => {
+  const startCountdownTimer = useCallback(() => {
     clearCountdownTimer();
 
     countdownIntervalRef.current = setInterval(() => {
@@ -111,7 +145,51 @@ function DualTask({ currentTask, onBack }) {
         return previous - 1;
       });
     }, 1000);
+  }, [clearCountdownTimer]);
+  const circleDiameterPx = getCircleDiameterPx();
+  const circleRadiusPx = Math.round(circleDiameterPx / 2);
+  const spacebarHeightPx = Math.round(36 * 1.5);
+  const spacebarWidthPx = Math.round(spacebarHeightPx * 6);
+  const spacebarMaxWidth = Math.round(420 * 1.5);
+  const spacebarBottomPx = Math.max(0, circleRadiusPx - Math.round(spacebarHeightPx / 2));
 
+  useLayoutEffect(() => {
+    if (started) return;
+
+    const container = taskContentRef.current;
+    const promptEl = startPromptRef.current;
+
+    if (!container || !promptEl) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const promptRect = promptEl.getBoundingClientRect();
+
+      const promptTopYPercent = ((promptRect.top - containerRect.top) / containerRect.height) * 100;
+      const midpointY = promptTopYPercent / 2;
+    const verticalPadding = 14;
+    const clampedX = 50;
+    const clampedY = Math.max(verticalPadding, Math.min(midpointY, 100 - verticalPadding));
+
+    setCirclePosition({ x: clampedX, y: clampedY });
+  }, [started]);
+
+  const handleCircleClick = useCallback(() => {
+    if (!started) {
+      setStarted(true);
+      setIsRunning(true);
+      startCountdownTimer();
+      showNextCircle();
+      return;
+    }
+
+    if (!isRunning) {
+      return;
+    }
+
+    showNextCircle();
+  }, [isRunning, showNextCircle, started, startCountdownTimer]);
+
+  useEffect(() => {
     return () => {
       clearCountdownTimer();
     };
@@ -119,7 +197,6 @@ function DualTask({ currentTask, onBack }) {
 
   const countdownProgressRatio = Math.max(0, secondsLeft / TASK_DURATION_SECONDS);
   const countdownProgressDeg = Math.round(countdownProgressRatio * 360);
-
   return (
     <div className="app-container task-page-container">
       <div className="task-page-header">
@@ -137,31 +214,55 @@ function DualTask({ currentTask, onBack }) {
         </div>
       </div>
 
-      <div className="task-frame dual-task-frame" aria-label="マルチタスク">
-        <div className="dual-task-content" ref={taskContentRef}>
+      <div className="task-frame multi-task-frame" aria-label="マルチタスク">
+        <div className="multi-task-content" ref={taskContentRef}>
           {circleVisible && (
             <button
               type="button"
-              className="dual-task-circle"
+              className="multi-task-circle"
               style={{ left: `${circlePosition.x}%`, top: `${circlePosition.y}%` }}
               onClick={handleCircleClick}
               aria-label="青い円"
             />
           )}
-          {!isRunning && <p className="dual-task-finished-text">終了</p>}
+          {!started && (
+            <p ref={startPromptRef} className={`reaction-main-text ${'task-start-prompt'}`}>青い円をクリックして開始</p>
+          )}
+          <div
+            className="multi-task-spacebar"
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: "50%",
+              transform: "translateX(-50%)",
+              bottom: `${spacebarBottomPx}px`,
+              width: spacebarWidthPx,
+              maxWidth: spacebarMaxWidth,
+              height: spacebarHeightPx,
+              borderRadius: 8,
+              background: "#f0f0f0",
+              boxShadow: "inset 0 -2px 0 rgba(0,0,0,0.06)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#666",
+              fontSize: 14,
+              userSelect: "none"
+            }}
+          />
         </div>
       </div>
 
-      <div className="task-page-actions dual-task-actions">
-        <div className="dual-task-countdown-wrap" aria-live="polite">
+      <div className="task-page-actions multi-task-actions">
+        <div className="multi-task-countdown-wrap" aria-live="polite">
           <span
-            className="dual-task-countdown-pie"
+            className="multi-task-countdown-pie"
             style={{
               background: `conic-gradient(#f3b230 0deg ${countdownProgressDeg}deg, rgba(243, 178, 48, 0.14) ${countdownProgressDeg}deg 360deg)`
             }}
             aria-hidden="true"
           />
-          <p className="dual-task-countdown">{secondsLeft}</p>
+          <p className="multi-task-countdown">{secondsLeft}</p>
         </div>
         <button className="dashboard-menu-button task-back-button" type="button" onClick={onBack}>
           <span className="menu-text">戻る</span>
@@ -171,4 +272,4 @@ function DualTask({ currentTask, onBack }) {
   );
 }
 
-export default DualTask;
+export default MultiTask;

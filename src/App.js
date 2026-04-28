@@ -21,7 +21,7 @@ import {
 } from "firebase/firestore";
 import ReactionSpeed from "./tasks/ReactionSpeed";
 import InhibitoryControl from "./tasks/InhibitoryControl";
-import DualTask from "./tasks/MultiTask";
+import MultiTask from "./tasks/MultiTask";
 
 function App() {
   const pathname = window.location.pathname;
@@ -43,7 +43,7 @@ function App() {
       subtitle: "Sustained Attention",
       emoji: "⏳"
     },
-    "/tasks/dual-task": {
+    "/tasks/multi-task": {
       title: "マルチタスク",
       subtitle: "Multi Task",
       emoji: "🔀"
@@ -327,9 +327,9 @@ function App() {
       );
     }
 
-    if (pathname === "/tasks/dual-task") {
+    if (pathname === "/tasks/multi-task") {
       return (
-        <DualTask
+        <MultiTask
           currentTask={currentTask}
           onBack={() => handleNavigate("/dashboard")}
         />
@@ -390,7 +390,7 @@ function App() {
             <span className="task-title">持続性注意</span>
             <span className="task-subtitle">Sustained Attention</span>
           </button>
-          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/dual-task")}>
+          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/multi-task")}>
             <span className="task-emoji" aria-hidden="true">🔀</span>
             <span className="task-title">マルチタスク</span>
             <span className="task-subtitle">Multi Task</span>
