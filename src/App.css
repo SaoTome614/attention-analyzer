@@ -544,6 +544,27 @@
   color: #42516c;
 }
 
+.multi-task-round-meter {
+  display: grid;
+  grid-template-columns: repeat(5, 18px);
+  grid-auto-rows: 18px;
+  gap: 6px;
+  width: fit-content;
+  margin-top: 11px;
+}
+
+.multi-task-miss-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  color: #d51f1f;
+  font-size: clamp(11px, 1.5vw, 17px);
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
 .multi-task-frame {
   background: rgba(125, 125, 125, 0.24);
 }
@@ -557,6 +578,7 @@
 .multi-task-circle {
   position: absolute;
   transform: translate(-50%, -50%);
+  z-index: 1;
   width: clamp(42px, 5.2vw, 65px);
   aspect-ratio: 1 / 1;
   border-radius: 50%;

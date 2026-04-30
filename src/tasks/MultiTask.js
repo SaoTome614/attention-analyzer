@@ -1,9 +1,30 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-const TASK_DURATION_SECONDS = 30;
+const TOTAL_CIRCLE_ROUNDS = 25;
 const CIRCLE_MIN_DIAMETER_PX = 42;
 const CIRCLE_MAX_DIAMETER_PX = 65;
 const CIRCLE_WIDTH_VW = 5.2;
+const SPACEBAR_NUMBER_DELAY_MS = 500;
+const SPACEBAR_MIN_NUMBER = 3;
+const SPACEBAR_MAX_NUMBER = 7;
+const COUNTUP_DURATION_MS = 1200;
+
+function formatPercentage(value) {
+  return value.toFixed(1);
+}
+
+function getSpacebarNumberColor(number) {
+  const colorMap = {
+    7: "#8B0000",
+    6: "#B22222",
+    5: "#DC143C",
+    4: "#FF0000",
+    3: "#FF6347",
+    2: "#FF7F50",
+    1: "#FFA07A"
+  };
+  return colorMap[number] || "#f0f0f0";
+}
 
 function getCircleDiameterPx() {
   if (typeof window === "undefined") {
@@ -83,22 +104,103 @@ function createRandomCirclePositionWithConstraints(containerRect, diameterPx, sp
 }
 
 function MultiTask({ currentTask, onBack }) {
-  const [secondsLeft, setSecondsLeft] = useState(TASK_DURATION_SECONDS);
+  const [circleRoundsRemaining, setCircleRoundsRemaining] = useState(TOTAL_CIRCLE_ROUNDS);
   const [isRunning, setIsRunning] = useState(false);
   const [started, setStarted] = useState(false);
+  const [isFinished, setIsFinished] = useState(false);
+  const [isResultAnimationDone, setIsResultAnimationDone] = useState(false);
   const [circleVisible, setCircleVisible] = useState(true);
   const [circlePosition, setCirclePosition] = useState({ x: 50, y: 20 });
+  const [spacebarNumber, setSpacebarNumber] = useState(null);
+  const [spacebarMessage, setSpacebarMessage] = useState("");
+  const [circleClickCount, setCircleClickCount] = useState(0);
+  const [circleClickPrecisionRate, setCircleClickPrecisionRate] = useState(0);
+  const [spacebarAccuracyRate, setSpacebarAccuracyRate] = useState(0);
+  const [animatedCircleClickPrecisionRate, setAnimatedCircleClickPrecisionRate] = useState(0);
+  const [animatedSpacebarAccuracyRate, setAnimatedSpacebarAccuracyRate] = useState(0);
+  const [missMarkers, setMissMarkers] = useState([]);
 
-  const countdownIntervalRef = useRef(null);
   const taskContentRef = useRef(null);
   const startPromptRef = useRef(null);
+  const nextNumberTimerRef = useRef(null);
+  const spacebarTimeoutRef = useRef(null);
+  const resultAnimationFrameRef = useRef(null);
+  const pendingSpacebarSuccessRef = useRef(false);
+  const spacebarSetsRef = useRef({ completed: 0, total: 0 });
+  const circleStatsRef = useRef({ clicks: 0, appearances: 0 });
+  const missMarkerIdRef = useRef(0);
+  const missClickCountRef = useRef(0);
 
-  const clearCountdownTimer = useCallback(() => {
-    if (countdownIntervalRef.current) {
-      clearInterval(countdownIntervalRef.current);
-      countdownIntervalRef.current = null;
+  const clearNextNumberTimer = useCallback(() => {
+    if (nextNumberTimerRef.current) {
+      clearTimeout(nextNumberTimerRef.current);
+      nextNumberTimerRef.current = null;
     }
   }, []);
+
+  const clearSpacebarTimeout = useCallback(() => {
+    if (spacebarTimeoutRef.current) {
+      clearTimeout(spacebarTimeoutRef.current);
+      spacebarTimeoutRef.current = null;
+    }
+  }, []);
+
+  const clearResultAnimation = useCallback(() => {
+    if (resultAnimationFrameRef.current) {
+      cancelAnimationFrame(resultAnimationFrameRef.current);
+      resultAnimationFrameRef.current = null;
+    }
+  }, []);
+
+  const resetToInitialScreen = useCallback(() => {
+    clearNextNumberTimer();
+    clearSpacebarTimeout();
+    clearResultAnimation();
+    pendingSpacebarSuccessRef.current = false;
+
+    setCircleRoundsRemaining(TOTAL_CIRCLE_ROUNDS);
+    setIsRunning(false);
+    setStarted(false);
+    setIsFinished(false);
+    setIsResultAnimationDone(false);
+    setCircleVisible(true);
+    setCirclePosition({ x: 50, y: 20 });
+    setSpacebarNumber(null);
+    setSpacebarMessage("");
+    setCircleClickCount(0);
+    setCircleClickPrecisionRate(0);
+    setSpacebarAccuracyRate(0);
+    setAnimatedCircleClickPrecisionRate(0);
+    setAnimatedSpacebarAccuracyRate(0);
+    setMissMarkers([]);
+    spacebarSetsRef.current = { completed: 0, total: 0 };
+    circleStatsRef.current = { clicks: 0, appearances: 0 };
+    missClickCountRef.current = 0;
+  }, [
+    clearNextNumberTimer,
+    clearResultAnimation,
+    clearSpacebarTimeout
+  ]);
+
+  const displayNextSpacebarNumber = useCallback(() => {
+    clearNextNumberTimer();
+    clearSpacebarTimeout();
+    setSpacebarMessage("");
+    pendingSpacebarSuccessRef.current = false;
+
+    const newNumber = Math.floor(Math.random() * (SPACEBAR_MAX_NUMBER - SPACEBAR_MIN_NUMBER + 1)) + SPACEBAR_MIN_NUMBER;
+    setSpacebarNumber(newNumber);
+    spacebarSetsRef.current.total += 1;
+
+    const timeoutMs = 0.5 * newNumber * 1000;
+    spacebarTimeoutRef.current = setTimeout(() => {
+      pendingSpacebarSuccessRef.current = false;
+      setSpacebarNumber(null);
+      nextNumberTimerRef.current = setTimeout(() => {
+        displayNextSpacebarNumber();
+      }, SPACEBAR_NUMBER_DELAY_MS);
+    }, timeoutMs);
+  }, [clearNextNumberTimer, clearSpacebarTimeout]);
 
   const showNextCircle = useCallback(() => {
     setCircleVisible(false);
@@ -126,26 +228,72 @@ function MultiTask({ currentTask, onBack }) {
           minimumDistancePx
         );
       });
+      circleStatsRef.current.appearances += 1;
       setCircleVisible(true);
     });
   }, []);
 
-  const startCountdownTimer = useCallback(() => {
-    clearCountdownTimer();
+  const finishTask = useCallback(() => {
+    clearNextNumberTimer();
+    clearSpacebarTimeout();
+    pendingSpacebarSuccessRef.current = false;
+    setIsRunning(false);
+    setStarted(false);
+    setIsFinished(true);
+    setIsResultAnimationDone(false);
+    setCircleVisible(false);
+    setSpacebarNumber(null);
+    setSpacebarMessage("");
 
-    countdownIntervalRef.current = setInterval(() => {
-      setSecondsLeft((previous) => {
-        if (previous <= 1) {
-          clearCountdownTimer();
-          setIsRunning(false);
-          setCircleVisible(false);
-          return 0;
-        }
+    const { clicks, appearances } = circleStatsRef.current;
+    const missCount = missClickCountRef.current;
+    const rawClickPrecisionRate = appearances > 0 ? (1 - missCount / appearances) * 100 : 0;
+    const clickPrecisionRate = Math.max(0, rawClickPrecisionRate);
+    const { completed, total } = spacebarSetsRef.current;
+    const activeSpacebarRoundCounted = spacebarNumber !== null ? 1 : 0;
+    const adjustedTotal = Math.max(0, total - activeSpacebarRoundCounted);
+    const rawAccuracyRate = adjustedTotal > 0 ? (completed / adjustedTotal) * 100 : 0;
+    const accuracyRate = Math.max(0, rawAccuracyRate);
 
-        return previous - 1;
-      });
-    }, 1000);
-  }, [clearCountdownTimer]);
+    setCircleClickCount(clicks);
+    setCircleClickPrecisionRate(clickPrecisionRate);
+    setSpacebarAccuracyRate(accuracyRate);
+  }, [clearNextNumberTimer, clearSpacebarTimeout, spacebarNumber]);
+
+  const startTask = useCallback((countInitialClick) => {
+    clearNextNumberTimer();
+    clearSpacebarTimeout();
+    clearResultAnimation();
+    pendingSpacebarSuccessRef.current = false;
+
+    spacebarSetsRef.current = { completed: 0, total: 0 };
+    circleStatsRef.current = { clicks: 0, appearances: 0 };
+    missMarkerIdRef.current = 0;
+    setMissMarkers([]);
+    missClickCountRef.current = 0;
+
+    setCircleRoundsRemaining(TOTAL_CIRCLE_ROUNDS);
+    setStarted(true);
+    setIsRunning(true);
+    setIsFinished(false);
+    setIsResultAnimationDone(false);
+    setCircleVisible(true);
+    setSpacebarNumber(null);
+    setSpacebarMessage("");
+    setCircleClickCount(0);
+    setCircleClickPrecisionRate(0);
+    setSpacebarAccuracyRate(0);
+    setAnimatedCircleClickPrecisionRate(0);
+    setAnimatedSpacebarAccuracyRate(0);
+
+    showNextCircle();
+  }, [
+    clearResultAnimation,
+    clearSpacebarTimeout,
+    showNextCircle,
+    clearNextNumberTimer
+  ]);
+
   const circleDiameterPx = getCircleDiameterPx();
   const circleRadiusPx = Math.round(circleDiameterPx / 2);
   const spacebarHeightPx = Math.round(36 * 1.5);
@@ -154,7 +302,7 @@ function MultiTask({ currentTask, onBack }) {
   const spacebarBottomPx = Math.max(0, circleRadiusPx - Math.round(spacebarHeightPx / 2));
 
   useLayoutEffect(() => {
-    if (started) return;
+    if (started || isFinished) return;
 
     const container = taskContentRef.current;
     const promptEl = startPromptRef.current;
@@ -163,40 +311,209 @@ function MultiTask({ currentTask, onBack }) {
 
     const containerRect = container.getBoundingClientRect();
     const promptRect = promptEl.getBoundingClientRect();
-
-      const promptTopYPercent = ((promptRect.top - containerRect.top) / containerRect.height) * 100;
-      const midpointY = promptTopYPercent / 2;
+    const promptTopYPercent = ((promptRect.top - containerRect.top) / containerRect.height) * 100;
+    const midpointY = promptTopYPercent / 2;
     const verticalPadding = 14;
     const clampedX = 50;
     const clampedY = Math.max(verticalPadding, Math.min(midpointY, 100 - verticalPadding));
 
     setCirclePosition({ x: clampedX, y: clampedY });
-  }, [started]);
+  }, [isFinished, started]);
 
   const handleCircleClick = useCallback(() => {
+    if (isFinished || (!isRunning && started)) {
+      return;
+    }
+
     if (!started) {
-      setStarted(true);
-      setIsRunning(true);
-      startCountdownTimer();
-      showNextCircle();
+      startTask(false);
       return;
     }
 
-    if (!isRunning) {
+    circleStatsRef.current.clicks += 1;
+    setCircleRoundsRemaining((previous) => {
+      const next = Math.max(0, previous - 1);
+
+      if (next <= 0) {
+        finishTask();
+      } else {
+        showNextCircle();
+      }
+
+      return next;
+    });
+  }, [finishTask, isFinished, isRunning, showNextCircle, startTask, started]);
+
+  const handleTaskContentClick = useCallback((event) => {
+    if (!started || isFinished) {
       return;
     }
 
-    showNextCircle();
-  }, [isRunning, showNextCircle, started, startCountdownTimer]);
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest(".multi-task-circle")) {
+      return;
+    }
+
+    const container = taskContentRef.current;
+    if (!container) {
+      return;
+    }
+
+    const rect = container.getBoundingClientRect();
+    const missX = event.clientX - rect.left;
+    const missY = event.clientY - rect.top;
+
+    circleStatsRef.current.clicks += 1;
+    missClickCountRef.current += 1;
+    const markerId = missMarkerIdRef.current += 1;
+    setMissMarkers((previous) => [...previous, { id: markerId, x: missX, y: missY }]);
+
+    window.setTimeout(() => {
+      setMissMarkers((previous) => previous.filter((marker) => marker.id !== markerId));
+    }, 520);
+  }, [isFinished, started]);
+
+  const handleSpacebarPress = useCallback(() => {
+    if (!isRunning || isFinished) {
+      return;
+    }
+
+    if (spacebarNumber === null) {
+      if (pendingSpacebarSuccessRef.current) {
+        pendingSpacebarSuccessRef.current = false;
+        clearNextNumberTimer();
+        setSpacebarMessage("多すぎます");
+        nextNumberTimerRef.current = setTimeout(() => {
+          displayNextSpacebarNumber();
+        }, SPACEBAR_NUMBER_DELAY_MS);
+      }
+      return;
+    }
+
+    if (spacebarNumber <= 0) {
+      return;
+    }
+
+    setSpacebarMessage("");
+
+    const newNumber = spacebarNumber - 1;
+    setSpacebarNumber(newNumber);
+
+    if (newNumber === 0) {
+      clearSpacebarTimeout();
+      pendingSpacebarSuccessRef.current = true;
+      setSpacebarNumber(null);
+      nextNumberTimerRef.current = setTimeout(() => {
+        if (pendingSpacebarSuccessRef.current) {
+          spacebarSetsRef.current.completed += 1;
+        }
+        pendingSpacebarSuccessRef.current = false;
+        displayNextSpacebarNumber();
+      }, SPACEBAR_NUMBER_DELAY_MS);
+    }
+  }, [
+    clearNextNumberTimer,
+    clearSpacebarTimeout,
+    displayNextSpacebarNumber,
+    isFinished,
+    isRunning,
+    spacebarNumber
+  ]);
+
+  useEffect(() => {
+    if (!started || !isRunning || isFinished) return;
+
+    nextNumberTimerRef.current = setTimeout(() => {
+      displayNextSpacebarNumber();
+    }, SPACEBAR_NUMBER_DELAY_MS);
+
+    return () => {
+      clearNextNumberTimer();
+    };
+  }, [started, isRunning, isFinished, displayNextSpacebarNumber, clearNextNumberTimer]);
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.code !== "Space") {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (isFinished) {
+        if (!isResultAnimationDone) {
+          return;
+        }
+
+        resetToInitialScreen();
+        return;
+      }
+
+      handleSpacebarPress();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [handleSpacebarPress, isFinished, isResultAnimationDone, resetToInitialScreen]);
+
+  useEffect(() => {
+    if (!isFinished) {
+      clearResultAnimation();
+      setIsResultAnimationDone(false);
+      setAnimatedCircleClickPrecisionRate(0);
+      setAnimatedSpacebarAccuracyRate(0);
+      return;
+    }
+
+    clearResultAnimation();
+    setIsResultAnimationDone(false);
+
+    if (circleClickCount <= 0 && circleClickPrecisionRate <= 0 && spacebarAccuracyRate <= 0) {
+      setAnimatedCircleClickPrecisionRate(0);
+      setAnimatedSpacebarAccuracyRate(0);
+      setIsResultAnimationDone(true);
+      return;
+    }
+
+    const startedAt = performance.now();
+
+    const animate = (now) => {
+      const elapsed = now - startedAt;
+      const progress = Math.min(1, elapsed / COUNTUP_DURATION_MS);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const nextCirclePrecisionRate = Math.round((circleClickPrecisionRate * eased) * 10) / 10;
+      const nextSpacebarAccuracyRate = Math.round((spacebarAccuracyRate * eased) * 10) / 10;
+
+      setAnimatedCircleClickPrecisionRate(nextCirclePrecisionRate);
+      setAnimatedSpacebarAccuracyRate(nextSpacebarAccuracyRate);
+
+      if (progress < 1) {
+        resultAnimationFrameRef.current = requestAnimationFrame(animate);
+      } else {
+        resultAnimationFrameRef.current = null;
+        setIsResultAnimationDone(true);
+      }
+    };
+
+    resultAnimationFrameRef.current = requestAnimationFrame(animate);
+
+    return () => {
+      clearResultAnimation();
+    };
+  }, [circleClickCount, circleClickPrecisionRate, clearResultAnimation, isFinished, spacebarAccuracyRate]);
 
   useEffect(() => {
     return () => {
-      clearCountdownTimer();
+      clearNextNumberTimer();
+      clearSpacebarTimeout();
+      clearResultAnimation();
     };
-  }, [clearCountdownTimer]);
+  }, [clearNextNumberTimer, clearResultAnimation, clearSpacebarTimeout]);
 
-  const countdownProgressRatio = Math.max(0, secondsLeft / TASK_DURATION_SECONDS);
-  const countdownProgressDeg = Math.round(countdownProgressRatio * 360);
+  const circleRoundsCompleted = TOTAL_CIRCLE_ROUNDS - circleRoundsRemaining;
+
   return (
     <div className="app-container task-page-container">
       <div className="task-page-header">
@@ -208,61 +525,113 @@ function MultiTask({ currentTask, onBack }) {
           <div className="reaction-subtitle-row">
             <p className="task-page-subtitle">{currentTask.subtitle}</p>
             <p className="reaction-rule reaction-rule-inline">
-              青い円をクリックし続けてください
+              <span style={{ color: "#0066cc" }}>青い</span>円をクリックしつつ、スペースキーを回数分押してください
             </p>
           </div>
         </div>
       </div>
 
       <div className="task-frame multi-task-frame" aria-label="マルチタスク">
-        <div className="multi-task-content" ref={taskContentRef}>
-          {circleVisible && (
-            <button
-              type="button"
-              className="multi-task-circle"
-              style={{ left: `${circlePosition.x}%`, top: `${circlePosition.y}%` }}
-              onClick={handleCircleClick}
-              aria-label="青い円"
-            />
+        <div className="multi-task-content" ref={taskContentRef} onClick={handleTaskContentClick}>
+          {isFinished ? (
+            <div className="inhibitory-result-block">
+              <div className="inhibitory-result-section">
+                <p className="reaction-average-label inhibitory-result-label">クリック課題</p>
+                <p className="reaction-average-value inhibitory-result-value">{formatPercentage(animatedCircleClickPrecisionRate)} %</p>
+              </div>
+              <div className="inhibitory-result-spacer" aria-hidden="true" />
+              <div className="inhibitory-result-section">
+                <p className="reaction-average-label inhibitory-result-label">プッシュ課題</p>
+                <p className="reaction-average-value inhibitory-result-value">{formatPercentage(animatedSpacebarAccuracyRate)} %</p>
+              </div>
+            </div>
+          ) : (
+            <>
+              {circleVisible && (
+                <button
+                  type="button"
+                  className="multi-task-circle"
+                  style={{ left: `${circlePosition.x}%`, top: `${circlePosition.y}%` }}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    handleCircleClick();
+                  }}
+                  aria-label="青い円"
+                />
+              )}
+              {missMarkers.map((marker) => (
+                <span
+                  key={marker.id}
+                  aria-hidden="true"
+                  className="multi-task-miss-marker"
+                  style={{ left: marker.x, top: marker.y }}
+                >
+                  ✖
+                </span>
+              ))}
+              {!started && (
+                <p ref={startPromptRef} className={`reaction-main-text ${"task-start-prompt"}`}>青い円をクリックして開始</p>
+              )}
+              <div
+                className="multi-task-spacebar"
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  bottom: `${spacebarBottomPx}px`,
+                  width: spacebarWidthPx,
+                  maxWidth: spacebarMaxWidth,
+                  height: spacebarHeightPx,
+                  borderRadius: 8,
+                  background: spacebarNumber !== null ? getSpacebarNumberColor(spacebarNumber) : "#f0f0f0",
+                  boxShadow: "inset 0 -2px 0 rgba(0,0,0,0.06)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#666",
+                  fontSize: 14,
+                  userSelect: "none",
+                  transition: "background-color 0.1s ease-out"
+                }}
+              >
+                {spacebarMessage && (
+                  <span style={{
+                    fontSize: "clamp(14px, 2vw, 22px)",
+                    fontWeight: "700",
+                    color: "#42516c"
+                  }}>
+                    {spacebarMessage}
+                  </span>
+                )}
+                {!spacebarMessage && spacebarNumber !== null && (
+                  <span style={{
+                    fontSize: "clamp(20px, 2.5vw, 34px)",
+                    fontWeight: "700",
+                    color: "#fff",
+                    transform: "translateY(-1.25px)"
+                  }}>
+                    {spacebarNumber}
+                  </span>
+                )}
+              </div>
+            </>
           )}
-          {!started && (
-            <p ref={startPromptRef} className={`reaction-main-text ${'task-start-prompt'}`}>青い円をクリックして開始</p>
+          {isFinished && isResultAnimationDone && (
+            <p className="reaction-rule task-start-prompt task-retry-prompt">スペースキーを押してリトライ</p>
           )}
-          <div
-            className="multi-task-spacebar"
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              left: "50%",
-              transform: "translateX(-50%)",
-              bottom: `${spacebarBottomPx}px`,
-              width: spacebarWidthPx,
-              maxWidth: spacebarMaxWidth,
-              height: spacebarHeightPx,
-              borderRadius: 8,
-              background: "#f0f0f0",
-              boxShadow: "inset 0 -2px 0 rgba(0,0,0,0.06)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#666",
-              fontSize: 14,
-              userSelect: "none"
-            }}
-          />
         </div>
       </div>
 
-      <div className="task-page-actions multi-task-actions">
-        <div className="multi-task-countdown-wrap" aria-live="polite">
-          <span
-            className="multi-task-countdown-pie"
-            style={{
-              background: `conic-gradient(#f3b230 0deg ${countdownProgressDeg}deg, rgba(243, 178, 48, 0.14) ${countdownProgressDeg}deg 360deg)`
-            }}
-            aria-hidden="true"
-          />
-          <p className="multi-task-countdown">{secondsLeft}</p>
+      <div className="task-page-actions inhibitory-actions">
+        <div className="reaction-meter inhibitory-meter" aria-label="円の進捗">
+          {Array.from({ length: TOTAL_CIRCLE_ROUNDS }, (_, index) => (
+            <span
+              key={index}
+              className={`reaction-meter-cell ${index < circleRoundsCompleted ? "reaction-meter-cell-success" : ""}`}
+              aria-hidden="true"
+            />
+          ))}
         </div>
         <button className="dashboard-menu-button task-back-button" type="button" onClick={onBack}>
           <span className="menu-text">戻る</span>
