@@ -7,7 +7,8 @@ import {
   signInWithEmailAndPassword,
   sendEmailVerification,
   signOut,
-  updateProfile
+  updateProfile,
+  reload
 } from "firebase/auth";
 import {
   collection,
@@ -264,6 +265,7 @@ function App() {
       const user = credential.user;
 
       await updateProfile(user, { displayName: username.trim() });
+      await reload(user);
       await sendEmailVerification(user);
 
       setSignupMessage("確認メールを送信しました");
@@ -289,6 +291,7 @@ function App() {
       setBirthYear("");
       setBirthMonth("");
       setBirthDay("");
+      window.location.replace("/dashboard");
     } catch (error) {
       if (error.code === "auth/email-already-in-use") {
         setSignupMessage("このメールアドレスは既に使われています");
