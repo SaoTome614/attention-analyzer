@@ -12,6 +12,7 @@ import {
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   limit,
   query,
@@ -72,7 +73,8 @@ function App() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [authUser, setAuthUser] = useState(auth.currentUser);
   const [protectedPageReady, setProtectedPageReady] = useState(!isProtectedPage);
-  const dashboardUserName = authUser?.displayName || authUser?.email?.split("@")[0] || "ユーザー";
+  const [dashboardUsername, setDashboardUsername] = useState("");
+  const dashboardUserName = dashboardUsername || authUser?.displayName || authUser?.email?.split("@")[0] || "ユーザー";
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -101,6 +103,22 @@ function App() {
 
     return unsubscribe;
   }, [isProtectedPage, isSignupPage, pathname]);
+
+  useEffect(() => {
+    if (isDashboardPage && authUser?.uid) {
+      const loadUsername = async () => {
+        try {
+          const userDoc = await getDoc(doc(db, "users", authUser.uid));
+          if (userDoc.exists()) {
+            setDashboardUsername(userDoc.data().username);
+          }
+        } catch (error) {
+          console.error("ユーザー名取得失敗:", error);
+        }
+      };
+      loadUsername();
+    }
+  }, [isDashboardPage, authUser?.uid]);
 
   const normalizeTwoDigitInput = (value) => {
     const digits = value.replace(/\D/g, "");
@@ -227,7 +245,7 @@ function App() {
 
     try {
       setSignupLoading(true);
-      setSignupMessage("確認メールを送信中...");
+      setSignupMessage("アカウント作成中...");
 
       const normalizedUsername = username.trim().toLowerCase();
       const usernameQuery = query(
