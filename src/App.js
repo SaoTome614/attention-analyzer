@@ -5,7 +5,6 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   signInWithEmailAndPassword,
-  sendEmailVerification,
   signOut,
   updateProfile,
   reload
@@ -82,7 +81,7 @@ function App() {
       setAuthUser(user);
 
       if (user) {
-        if (isSignupPage || pathname === "/") {
+        if ((isSignupPage || pathname === "/") && !signupLoading) {
           window.location.replace("/dashboard");
           return;
         }
@@ -103,7 +102,7 @@ function App() {
     });
 
     return unsubscribe;
-  }, [isProtectedPage, isSignupPage, pathname]);
+  }, [isProtectedPage, isSignupPage, pathname, signupLoading]);
 
   useEffect(() => {
     if (isDashboardPage && authUser?.uid) {
@@ -246,7 +245,7 @@ function App() {
 
     try {
       setSignupLoading(true);
-      setSignupMessage("アカウント作成中...");
+      setSignupMessage("アカウントを作成中...");
 
       const normalizedUsername = username.trim().toLowerCase();
       const usernameQuery = query(
@@ -266,9 +265,11 @@ function App() {
 
       await updateProfile(user, { displayName: username.trim() });
       await reload(user);
-      await sendEmailVerification(user);
 
-      setSignupMessage("確認メールを送信しました");
+      // show success message briefly so user sees it before redirect
+      setSignupMessage("アカウントを作成しました");
+      // wait a moment to ensure the message renders
+      await new Promise((resolve) => setTimeout(resolve, 800));
 
       const birthday = `${birthYear}/${birthMonth}/${birthDay}`;
 
@@ -291,6 +292,7 @@ function App() {
       setBirthYear("");
       setBirthMonth("");
       setBirthDay("");
+
       window.location.replace("/dashboard");
     } catch (error) {
       if (error.code === "auth/email-already-in-use") {
