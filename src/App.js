@@ -22,6 +22,7 @@ import {
 } from "firebase/firestore";
 import ReactionSpeed from "./tasks/ReactionSpeed";
 import InhibitoryControl from "./tasks/InhibitoryControl";
+import SustainedAttention from "./tasks/SustainedAttention";
 import MultiTask from "./tasks/MultiTask";
 
 function App() {
@@ -344,6 +345,15 @@ function App() {
     if (pathname === "/tasks/inhibitory-control") {
       return (
         <InhibitoryControl
+          currentTask={currentTask}
+          onBack={() => handleNavigate("/dashboard")}
+        />
+      );
+    }
+
+    if (pathname === "/tasks/sustained-attention") {
+      return (
+        <SustainedAttention
           currentTask={currentTask}
           onBack={() => handleNavigate("/dashboard")}
         />

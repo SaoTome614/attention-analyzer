@@ -499,6 +499,42 @@
   text-align: center;
 }
 
+.sustained-letter {
+  margin: 0;
+  font-size: clamp(58px, 11vw, 136px);
+  font-weight: 700;
+  line-height: 1;
+  color: #243045;
+  text-align: center;
+  font-family: Arial, sans-serif;
+}
+
+.sustained-actions {
+  align-items: flex-start;
+}
+
+.sustained-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-right: auto;
+  margin-top: 11px;
+}
+
+.sustained-meter-row {
+  display: grid;
+  gap: 6px;
+  width: fit-content;
+}
+
+.sustained-meter-row-20 {
+  grid-template-columns: repeat(20, 18px);
+}
+
+.sustained-meter-row-10 {
+  grid-template-columns: repeat(10, 18px);
+}
+
 .inhibitory-result-block {
   position: absolute;
   left: 50%;
