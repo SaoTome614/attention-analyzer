@@ -525,7 +525,7 @@ function MultiTask({ currentTask, onBack }) {
           <div className="reaction-subtitle-row">
             <p className="task-page-subtitle">{currentTask.subtitle}</p>
             <p className="reaction-rule reaction-rule-inline">
-              <span style={{ color: "#0066cc" }}>青い</span>円をクリックしつつ、スペースキーを回数分押してください
+              <span style={{ color: "#0066cc" }}>青い</span>円をクリックしつつ、スペースキーを表示回数分押してください
             </p>
           </div>
         </div>
