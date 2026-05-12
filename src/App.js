@@ -10,15 +10,10 @@ import {
   reload
 } from "firebase/auth";
 import {
-  collection,
   doc,
   getDoc,
-  getDocs,
-  limit,
-  query,
   serverTimestamp,
   setDoc,
-  where
 } from "firebase/firestore";
 import ReactionSpeed from "./tasks/ReactionSpeed";
 import InhibitoryControl from "./tasks/InhibitoryControl";
@@ -259,17 +254,6 @@ function App() {
 
       const normalizedUsername = username.trim().toLowerCase();
       const authEmail = buildAuthEmailFromUsername(username);
-      const usernameQuery = query(
-        collection(db, "users"),
-        where("usernameLower", "==", normalizedUsername),
-        limit(1)
-      );
-      const usernameSnap = await getDocs(usernameQuery);
-
-      if (!usernameSnap.empty) {
-        setSignupMessage("このユーザー名は既に使われています");
-        return;
-      }
 
       const credential = await createUserWithEmailAndPassword(auth, authEmail, password);
       const user = credential.user;
@@ -284,19 +268,7 @@ function App() {
 
       const birthday = `${birthYear}/${birthMonth}/${birthDay}`;
 
-      try {
-        await setDoc(doc(db, "users", user.uid), {
-          username: username.trim(),
-          usernameLower: normalizedUsername,
-          email: authEmail,
-          birthday,
-          createdAt: serverTimestamp()
-        });
-      } catch (firestoreError) {
-        console.error("users保存失敗:", firestoreError);
-      }
-
-      // スプレッドシートにユーザー情報を記録
+      // スプレッドシートへの記録を先に実行し、Firestore の遅延で止まらないようにする
       try {
         const backendUrl = process.env.REACT_APP_BACKEND_URL || 'http://localhost:5000';
         const response = await fetch(`${backendUrl}/api/register-user`, {
@@ -314,6 +286,16 @@ function App() {
       } catch (sheetsError) {
         console.error("スプレッドシート記録失敗:", sheetsError);
       }
+
+      void setDoc(doc(db, "users", user.uid), {
+        username: username.trim(),
+        usernameLower: normalizedUsername,
+        email: authEmail,
+        birthday,
+        createdAt: serverTimestamp()
+      }).catch((firestoreError) => {
+        console.error("users保存失敗:", firestoreError);
+      });
 
       setUsername("");
       setPassword("");

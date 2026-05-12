@@ -21,16 +21,21 @@ app.get('/api/health', (req, res) => {
 app.post('/api/register-user', async (req, res) => {
   const { username, birthday } = req.body;
 
+  console.log('📝 Register user request:', { username, birthday });
+
   if (!username || !birthday) {
     return res.status(400).json({ error: 'username and birthday are required' });
   }
 
   try {
-    await registerUserToSheets(username, birthday);
+    console.log('🔄 Calling registerUserToSheets...');
+    const result = await registerUserToSheets(username, birthday);
+    console.log('✅ registerUserToSheets success:', result);
     res.json({ success: true, message: `User "${username}" registered to sheets` });
   } catch (error) {
-    console.error('Error registering user:', error);
-    res.status(500).json({ error: 'Failed to register user to sheets' });
+    console.error('❌ Error registering user:', error.message);
+    console.error('Stack:', error.stack);
+    res.status(500).json({ error: error.message || 'Failed to register user to sheets' });
   }
 });
 
