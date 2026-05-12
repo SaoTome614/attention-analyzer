@@ -14,6 +14,7 @@ const NON_TARGET_LETTERS = [
 function formatPercentage(value) {
   return value.toFixed(1);
 }
+
 function createRounds() {
   const rounds = [];
   let previousLetter = null;
@@ -56,11 +57,14 @@ function SustainedAttention({ currentTask, onBack }) {
   const [meterSlots, setMeterSlots] = useState(() => Array(TOTAL_ROUNDS).fill("empty"));
   const [correctCount, setCorrectCount] = useState(0);
   const [animatedAccuracy, setAnimatedAccuracy] = useState(0);
+  const [animatedAverageReactionMs, setAnimatedAverageReactionMs] = useState(0);
 
   const roundsRef = useRef([]);
   const roundIndexRef = useRef(-1);
   const awaitingResponseRef = useRef(false);
   const respondedRef = useRef(false);
+  const targetStartTimeRef = useRef(null);
+  const reactionTimesRef = useRef([]);
   const correctCountRef = useRef(0);
   const countdownTimerRef = useRef(null);
   const roundTimerRef = useRef(null);
@@ -116,6 +120,11 @@ function SustainedAttention({ currentTask, onBack }) {
     respondedRef.current = true;
     awaitingResponseRef.current = false;
 
+    if (activeRound.isTarget && pressed && targetStartTimeRef.current !== null) {
+      const reactionMs = Math.max(0, Math.round(performance.now() - targetStartTimeRef.current));
+      reactionTimesRef.current = [...reactionTimesRef.current, reactionMs];
+    }
+
     if (isSuccess) {
       correctCountRef.current += 1;
       setCorrectCount(correctCountRef.current);
@@ -123,6 +132,7 @@ function SustainedAttention({ currentTask, onBack }) {
 
     updateMeterSlot(activeIndex, isSuccess ? "success" : "fail");
     setCurrentLetter(null);
+    targetStartTimeRef.current = null;
 
     nextRoundTimerRef.current = setTimeout(() => {
       const nextIndex = activeIndex + 1;
@@ -144,6 +154,12 @@ function SustainedAttention({ currentTask, onBack }) {
       setCurrentLetter(nextRound.letter);
       setDisplayText("");
 
+      if (nextRound.isTarget) {
+        targetStartTimeRef.current = performance.now();
+      } else {
+        targetStartTimeRef.current = null;
+      }
+
       roundTimerRef.current = setTimeout(() => {
         if (!respondedRef.current) {
           finalizeRound(false);
@@ -161,6 +177,12 @@ function SustainedAttention({ currentTask, onBack }) {
     setCurrentLetter(round.letter);
     setDisplayText("");
     setCountdown(0);
+
+    if (round.isTarget) {
+      targetStartTimeRef.current = performance.now();
+    } else {
+      targetStartTimeRef.current = null;
+    }
 
     roundTimerRef.current = setTimeout(() => {
       if (!respondedRef.current) {
@@ -203,6 +225,8 @@ function SustainedAttention({ currentTask, onBack }) {
     awaitingResponseRef.current = false;
     respondedRef.current = false;
     correctCountRef.current = 0;
+    targetStartTimeRef.current = null;
+    reactionTimesRef.current = [];
 
     setIsStarted(true);
     setIsFinished(false);
@@ -213,6 +237,7 @@ function SustainedAttention({ currentTask, onBack }) {
     setMeterSlots(Array(TOTAL_ROUNDS).fill("empty"));
     setCorrectCount(0);
     setAnimatedAccuracy(0);
+    setAnimatedAverageReactionMs(0);
 
     beginInitialCountdown();
   }, [beginInitialCountdown, isStarted]);
@@ -258,6 +283,7 @@ function SustainedAttention({ currentTask, onBack }) {
       clearResultAnimation();
       setIsResultAnimationDone(false);
       setAnimatedAccuracy(0);
+      setAnimatedAverageReactionMs(0);
       return;
     }
 
@@ -265,9 +291,13 @@ function SustainedAttention({ currentTask, onBack }) {
     setIsResultAnimationDone(false);
 
     const accuracy = (correctCount / TOTAL_ROUNDS) * 100;
+    const averageReaction = reactionTimesRef.current.length > 0
+      ? Math.round(reactionTimesRef.current.reduce((sum, value) => sum + value, 0) / reactionTimesRef.current.length)
+      : 0;
 
-    if (accuracy <= 0) {
+    if (accuracy <= 0 && averageReaction <= 0) {
       setAnimatedAccuracy(0);
+      setAnimatedAverageReactionMs(0);
       setIsResultAnimationDone(true);
       return;
     }
@@ -280,6 +310,7 @@ function SustainedAttention({ currentTask, onBack }) {
       const eased = 1 - Math.pow(1 - progress, 3);
 
       setAnimatedAccuracy(Math.round((accuracy * eased) * 10) / 10);
+      setAnimatedAverageReactionMs(Math.round(averageReaction * eased));
 
       if (progress < 1) {
         resultAnimationFrameRef.current = requestAnimationFrame(animate);
@@ -323,9 +354,16 @@ function SustainedAttention({ currentTask, onBack }) {
       <div className="task-frame inhibitory-frame" aria-label="持続性注意課題">
         <div className="inhibitory-content">
           {isFinished ? (
-            <div className="reaction-average-block">
-              <p className="reaction-average-label">正答率</p>
-              <p className="reaction-average-value">{formatPercentage(animatedAccuracy)} %</p>
+            <div className="inhibitory-result-block">
+              <div className="inhibitory-result-section">
+                <p className="reaction-average-label inhibitory-result-label">平均反応時間</p>
+                <p className="reaction-average-value inhibitory-result-value">{animatedAverageReactionMs} ms</p>
+              </div>
+              <div className="inhibitory-result-spacer" aria-hidden="true" />
+              <div className="inhibitory-result-section">
+                <p className="reaction-average-label inhibitory-result-label">正答率</p>
+                <p className="reaction-average-value inhibitory-result-value">{formatPercentage(animatedAccuracy)} %</p>
+              </div>
             </div>
           ) : currentLetter ? (
             <p className="sustained-letter" aria-label={`刺激文字 ${currentLetter}`}>{currentLetter}</p>
