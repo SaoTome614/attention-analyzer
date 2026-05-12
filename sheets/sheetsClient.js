@@ -35,4 +35,49 @@ async function readRange(range) {
   return res.data.values || [];
 }
 
-module.exports = { appendRow, readRange };
+async function getDataRowCount(sheetName) {
+  const values = await readRange(`${sheetName}!A2:A`);
+  return values.length;
+}
+
+async function updateRange(range, values) {
+  const sheets = await getSheetsClient();
+  const res = await sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range,
+    valueInputOption: 'RAW',
+    requestBody: { values }
+  });
+  return res.data;
+}
+
+// ユーザー登録時にスプレッドシートに記録
+async function registerUserToSheets(username, birthday) {
+  const [year, month, day] = birthday.split('/');
+  const birthDate = new Date(Number(year), Number(month) - 1, Number(day));
+  const today = new Date();
+
+  let age = today.getFullYear() - birthDate.getFullYear();
+  if (
+    today.getMonth() < birthDate.getMonth() ||
+    (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())
+  ) {
+    age -= 1;
+  }
+
+  const usersNextRow = (await getDataRowCount('users')) + 2;
+  await updateRange(`users!A${usersNextRow}:C${usersNextRow}`, [[username, birthday, age]]);
+
+  const reactionSpeedNextRow = (await getDataRowCount('reaction_speed')) + 2;
+  await updateRange(`reaction_speed!A${reactionSpeedNextRow}:A${reactionSpeedNextRow}`, [[username]]);
+
+  const sheetsWithGap = ['inhibitory_control', 'sustained_attention', 'multi_task'];
+  for (const sheetName of sheetsWithGap) {
+    const nextRow = (await getDataRowCount(sheetName)) * 3 + 2;
+    await updateRange(`${sheetName}!A${nextRow}:A${nextRow}`, [[username]]);
+  }
+
+  return true;
+}
+
+module.exports = { appendRow, readRange, registerUserToSheets };
