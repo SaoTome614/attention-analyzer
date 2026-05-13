@@ -591,12 +591,12 @@ function MultiTask({ currentTask, onBack }) {
           {isFinished ? (
             <div className="inhibitory-result-block">
               <div className="inhibitory-result-section">
-                <p className="reaction-average-label inhibitory-result-label">クリック</p>
+                <p className="reaction-average-label inhibitory-result-label">Click</p>
                 <p className="reaction-average-value inhibitory-result-value">{formatPercentage(animatedCircleClickPrecisionRate)} %</p>
               </div>
               <div className="inhibitory-result-spacer" aria-hidden="true" />
               <div className="inhibitory-result-section">
-                <p className="reaction-average-label inhibitory-result-label">プッシュ</p>
+                <p className="reaction-average-label inhibitory-result-label">Press</p>
                 <p className="reaction-average-value inhibitory-result-value">{formatPercentage(animatedSpacebarAccuracyRate)} %</p>
               </div>
             </div>
