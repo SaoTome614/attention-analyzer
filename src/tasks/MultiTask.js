@@ -43,58 +43,62 @@ function createRandomCirclePositionWithConstraints(containerRect, diameterPx, sp
   const fallbackXpx = containerRect.width / 2;
   const fallbackYpx = Math.max(minYpx, Math.min(containerRect.height / 2, maxYpx));
 
-  let randomXpx = maxXpx > minXpx ? minXpx + Math.random() * (maxXpx - minXpx) : fallbackXpx;
-  let randomYpx = maxYpx > minYpx ? minYpx + Math.random() * (maxYpx - minYpx) : fallbackYpx;
-
-  if (previousPosition && minimumDistancePx > 0) {
-    const previousXpx = (previousPosition.x / 100) * containerRect.width;
-    const previousYpx = (previousPosition.y / 100) * containerRect.height;
-
-    let dx = randomXpx - previousXpx;
-    let dy = randomYpx - previousYpx;
-    let distance = Math.hypot(dx, dy);
-
-    if (distance < minimumDistancePx) {
-      if (distance < 1e-6) {
-        dx = 1;
-        dy = 0;
-        distance = 1;
-      }
-
-      const scale = minimumDistancePx / distance;
-      randomXpx = previousXpx + dx * scale;
-      randomYpx = previousYpx + dy * scale;
-
-      randomXpx = Math.max(minXpx, Math.min(randomXpx, maxXpx));
-      randomYpx = Math.max(minYpx, Math.min(randomYpx, maxYpx));
-
-      const adjustedDistance = Math.hypot(randomXpx - previousXpx, randomYpx - previousYpx);
-
-      if (adjustedDistance < minimumDistancePx) {
-        const corners = [
-          { x: minXpx, y: minYpx },
-          { x: minXpx, y: maxYpx },
-          { x: maxXpx, y: minYpx },
-          { x: maxXpx, y: maxYpx }
-        ];
-
-        let farthestCorner = corners[0];
-        let farthestDistance = Math.hypot(corners[0].x - previousXpx, corners[0].y - previousYpx);
-
-        for (let index = 1; index < corners.length; index += 1) {
-          const cornerDistance = Math.hypot(corners[index].x - previousXpx, corners[index].y - previousYpx);
-          if (cornerDistance > farthestDistance) {
-            farthestDistance = cornerDistance;
-            farthestCorner = corners[index];
-          }
-        }
-
-        randomXpx = farthestCorner.x;
-        randomYpx = farthestCorner.y;
-      }
-    }
+  // If no previous position or constraint not needed, generate random position
+  if (!previousPosition || minimumDistancePx <= 0) {
+    const randomXpx = maxXpx > minXpx ? minXpx + Math.random() * (maxXpx - minXpx) : fallbackXpx;
+    const randomYpx = maxYpx > minYpx ? minYpx + Math.random() * (maxYpx - minYpx) : fallbackYpx;
+    return {
+      x: (randomXpx / containerRect.width) * 100,
+      y: (randomYpx / containerRect.height) * 100
+    };
   }
 
+  // Previous circle center position
+  const prevCenterXpx = (previousPosition.x / 100) * containerRect.width + diameterPx / 2;
+  const prevCenterYpx = (previousPosition.y / 100) * containerRect.height + diameterPx / 2;
+
+  // Generate random position
+  const randomXpx = maxXpx > minXpx ? minXpx + Math.random() * (maxXpx - minXpx) : fallbackXpx;
+  const randomYpx = maxYpx > minYpx ? minYpx + Math.random() * (maxYpx - minYpx) : fallbackYpx;
+
+  // New circle center position
+  const newCenterXpx = randomXpx + diameterPx / 2;
+  const newCenterYpx = randomYpx + diameterPx / 2;
+
+  // Calculate center-to-center distance
+  const dx = newCenterXpx - prevCenterXpx;
+  const dy = newCenterYpx - prevCenterYpx;
+  const distance = Math.hypot(dx, dy);
+
+  // If constraint is satisfied, return the random position
+  if (distance >= minimumDistancePx) {
+    return {
+      x: (randomXpx / containerRect.width) * 100,
+      y: (randomYpx / containerRect.height) * 100
+    };
+  }
+
+  // If constraint is NOT satisfied, scale the vector to ensure minimum distance
+  if (distance > 0) {
+    const scale = minimumDistancePx / distance;
+    const adjustedCenterXpx = prevCenterXpx + dx * scale;
+    const adjustedCenterYpx = prevCenterYpx + dy * scale;
+
+    // Convert from center back to top-left corner
+    let adjustedXpx = adjustedCenterXpx - diameterPx / 2;
+    let adjustedYpx = adjustedCenterYpx - diameterPx / 2;
+
+    // Clamp to container bounds
+    adjustedXpx = Math.max(minXpx, Math.min(adjustedXpx, maxXpx));
+    adjustedYpx = Math.max(minYpx, Math.min(adjustedYpx, maxYpx));
+
+    return {
+      x: (adjustedXpx / containerRect.width) * 100,
+      y: (adjustedYpx / containerRect.height) * 100
+    };
+  }
+
+  // Fallback: return the random position as-is
   return {
     x: (randomXpx / containerRect.width) * 100,
     y: (randomYpx / containerRect.height) * 100
@@ -218,7 +222,7 @@ function MultiTask({ currentTask, onBack }) {
         const localSpacebarHeightPx = Math.round(36 * 1.5);
         const localSpacebarBottomPx = Math.max(0, circleRadiusPx - Math.round(localSpacebarHeightPx / 2));
         const spacebarTopPx = containerRect.height - localSpacebarBottomPx - localSpacebarHeightPx;
-        const minimumDistancePx = diameterPx * 2;
+        const minimumDistancePx = diameterPx * 1.5;
 
         return createRandomCirclePositionWithConstraints(
           containerRect,
@@ -236,6 +240,12 @@ function MultiTask({ currentTask, onBack }) {
   const finishTask = useCallback(() => {
     clearNextNumberTimer();
     clearSpacebarTimeout();
+    
+    // If there's a pending spacebar success, count it as completed
+    if (pendingSpacebarSuccessRef.current) {
+      spacebarSetsRef.current.completed += 1;
+    }
+    
     pendingSpacebarSuccessRef.current = false;
     setIsRunning(false);
     setStarted(false);
