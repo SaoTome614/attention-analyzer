@@ -5,6 +5,10 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
+export function formatPercentage(value) {
+  return value.toFixed(1);
+}
+
 export function reactionTimeToScore(reactionMs) {
   if (!Number.isFinite(reactionMs) || reactionMs <= 0) {
     return 0;

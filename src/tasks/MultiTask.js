@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saveTaskResult } from "../utils/taskResultApi";
+import { formatPercentage } from "../utils/scoring";
 
 const TOTAL_CIRCLE_ROUNDS = 25;
 const CIRCLE_MIN_DIAMETER_PX = 42;
@@ -9,10 +10,6 @@ const SPACEBAR_NUMBER_DELAY_MS = 500;
 const SPACEBAR_MIN_NUMBER = 3;
 const SPACEBAR_MAX_NUMBER = 7;
 const COUNTUP_DURATION_MS = 1200;
-
-function formatPercentage(value) {
-  return value.toFixed(1);
-}
 
 function getSpacebarNumberColor(number) {
   const colorMap = {
@@ -550,9 +547,31 @@ function MultiTask({ currentTask, onBack }) {
           <h1 className="task-page-title">{currentTask.title}</h1>
           <div className="reaction-subtitle-row">
             <p className="task-page-subtitle">{currentTask.subtitle}</p>
-            <p className="reaction-rule reaction-rule-inline">
-              <span style={{ color: "#0066cc" }}>青い</span>円をクリックしつつ、スペースキーを表示回数分押してください
-            </p>
+            <div style={{ marginLeft: "auto", position: "relative", minWidth: 0 }}>
+              <p
+                className="reaction-rule reaction-rule-inline"
+                style={{
+                  position: "absolute",
+                  right: 0,
+                  top: "-1.2em",
+                  margin: 0,
+                  textAlign: "right",
+                  whiteSpace: "nowrap"
+                }}
+              >
+                <span style={{ color: "#0066cc" }}>青い</span>円をクリックしつつ、スペースキーを
+              </p>
+              <p
+                className="reaction-rule reaction-rule-inline"
+                style={{
+                  margin: 0,
+                  textAlign: "right",
+                  whiteSpace: "nowrap"
+                }}
+              >
+                表示された回数だけ押してください
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -562,12 +581,12 @@ function MultiTask({ currentTask, onBack }) {
           {isFinished ? (
             <div className="inhibitory-result-block">
               <div className="inhibitory-result-section">
-                <p className="reaction-average-label inhibitory-result-label">クリック課題</p>
+                <p className="reaction-average-label inhibitory-result-label">クリック</p>
                 <p className="reaction-average-value inhibitory-result-value">{formatPercentage(animatedCircleClickPrecisionRate)} %</p>
               </div>
               <div className="inhibitory-result-spacer" aria-hidden="true" />
               <div className="inhibitory-result-section">
-                <p className="reaction-average-label inhibitory-result-label">プッシュ課題</p>
+                <p className="reaction-average-label inhibitory-result-label">プッシュ</p>
                 <p className="reaction-average-value inhibitory-result-value">{formatPercentage(animatedSpacebarAccuracyRate)} %</p>
               </div>
             </div>
