@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { saveTaskResult } from "../utils/taskResultApi";
 
 const TOTAL_ROUNDS = 25;
 const COUNTDOWN_SECONDS = 3;
@@ -46,6 +47,7 @@ function InhibitoryControl({ currentTask, onBack }) {
   const countdownIntervalRef = useRef(null);
   const redAutoAdvanceTimerRef = useRef(null);
   const resultAnimationFrameRef = useRef(null);
+  const saveSentRef = useRef(false);
 
   const clearTimers = useCallback(() => {
     if (nextRoundTimerRef.current) {
@@ -214,6 +216,7 @@ function InhibitoryControl({ currentTask, onBack }) {
     setAnimatedRedIgnoreRate(0);
     setAnimatedAverageGreenReactionMs(0);
     setMeterSlots(Array(TOTAL_ROUNDS).fill("empty"));
+    saveSentRef.current = false;
     beginInitialCountdown();
   }, [beginInitialCountdown, isStarted]);
 
@@ -302,6 +305,32 @@ function InhibitoryControl({ currentTask, onBack }) {
       clearResultAnimation();
     };
   }, [clearResultAnimation, clearTimers]);
+
+  useEffect(() => {
+    console.log("[InhibitoryControl] Save effect check:", { isFinished, saveSentRef: saveSentRef.current });
+    
+    if (!isFinished || saveSentRef.current) {
+      return;
+    }
+
+    const redIgnoreRate = redRoundCount > 0
+      ? ((redRoundCount - mispressCount) / redRoundCount) * 100
+      : 0;
+
+    console.log("[InhibitoryControl] Triggering save...", { averageGreenReactionMs, redIgnoreRate });
+    saveSentRef.current = true;
+
+    void saveTaskResult("inhibitory_control", {
+      averageReactionMs: averageGreenReactionMs,
+      redIgnoreRate: Math.round(redIgnoreRate * 10) / 10,
+      compositeScore: ""
+    }).then((result) => {
+      console.log("[InhibitoryControl] Save success:", result);
+    }).catch((error) => {
+      console.error("[InhibitoryControl] 保存失敗:", error);
+      saveSentRef.current = false;
+    });
+  }, [averageGreenReactionMs, isFinished, mispressCount, redRoundCount]);
 
   return (
     <div className="app-container task-page-container">

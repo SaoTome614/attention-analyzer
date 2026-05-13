@@ -1,6 +1,6 @@
 // ユーザー登録時にスプレッドシートに記録（Apps Script 経由）
 async function registerUserToSheets(username, birthday) {
-  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbwtR5-oeBbYzezRlnY_4vi38KWwM_LOvzPL4KMrubVCNYAU9L6Hq7pMJlhcd5ViSATw/exec';
+  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbxqFElpfFs5wjQ955degpOaJlcD0JvAi1KOxFU2TMg0NjIG__uu2T7Y8eE-kcmzwQPv/exec';
   
   console.log('📤 Sending request to Apps Script:', appsScriptUrl);
   
@@ -28,4 +28,35 @@ async function registerUserToSheets(username, birthday) {
   return result;
 }
 
-module.exports = { registerUserToSheets };
+async function saveTaskResultToSheets({ username, taskType, metrics }) {
+  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbxqFElpfFs5wjQ955degpOaJlcD0JvAi1KOxFU2TMg0NjIG__uu2T7Y8eE-kcmzwQPv/exec';
+
+  console.log('[sheetsClient] Posting to Apps Script:', { appsScriptUrl, username, taskType, metrics });
+
+  const response = await fetch(appsScriptUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      action: 'saveTaskResult',
+      username,
+      taskType,
+      metrics
+    })
+  });
+
+  console.log('[sheetsClient] Apps Script response status:', response.status);
+
+  if (!response.ok) {
+    const text = await response.text();
+    console.error('[sheetsClient] Apps Script error:', text);
+    throw new Error(`Failed to save task result: ${response.statusText} - ${text}`);
+  }
+
+  const result = await response.json();
+  console.log('[sheetsClient] Apps Script result:', result);
+  return result;
+}
+
+module.exports = { registerUserToSheets, saveTaskResultToSheets };

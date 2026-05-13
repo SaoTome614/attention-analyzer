@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { saveTaskResult } from "../utils/taskResultApi";
 
 const TOTAL_CIRCLE_ROUNDS = 25;
 const CIRCLE_MIN_DIAMETER_PX = 42;
@@ -130,6 +131,7 @@ function MultiTask({ currentTask, onBack }) {
   const circleStatsRef = useRef({ clicks: 0, appearances: 0 });
   const missMarkerIdRef = useRef(0);
   const missClickCountRef = useRef(0);
+  const saveSentRef = useRef(false);
 
   const clearNextNumberTimer = useCallback(() => {
     if (nextNumberTimerRef.current) {
@@ -176,6 +178,7 @@ function MultiTask({ currentTask, onBack }) {
     spacebarSetsRef.current = { completed: 0, total: 0 };
     circleStatsRef.current = { clicks: 0, appearances: 0 };
     missClickCountRef.current = 0;
+    saveSentRef.current = false;
   }, [
     clearNextNumberTimer,
     clearResultAnimation,
@@ -285,6 +288,7 @@ function MultiTask({ currentTask, onBack }) {
     setSpacebarAccuracyRate(0);
     setAnimatedCircleClickPrecisionRate(0);
     setAnimatedSpacebarAccuracyRate(0);
+    saveSentRef.current = false;
 
     showNextCircle();
   }, [
@@ -511,6 +515,28 @@ function MultiTask({ currentTask, onBack }) {
       clearResultAnimation();
     };
   }, [clearNextNumberTimer, clearResultAnimation, clearSpacebarTimeout]);
+
+  useEffect(() => {
+    console.log("[MultiTask] Save effect check:", { isFinished, saveSentRef: saveSentRef.current });
+    
+    if (!isFinished || saveSentRef.current) {
+      return;
+    }
+
+    console.log("[MultiTask] Triggering save...", { circleClickPrecisionRate, spacebarAccuracyRate });
+    saveSentRef.current = true;
+
+    void saveTaskResult("multi_task", {
+      clickScore: Math.round(circleClickPrecisionRate * 10) / 10,
+      pushScore: Math.round(spacebarAccuracyRate * 10) / 10,
+      compositeScore: ""
+    }).then((result) => {
+      console.log("[MultiTask] Save success:", result);
+    }).catch((error) => {
+      console.error("[MultiTask] 保存失敗:", error);
+      saveSentRef.current = false;
+    });
+  }, [circleClickPrecisionRate, isFinished, spacebarAccuracyRate]);
 
   const circleRoundsCompleted = TOTAL_CIRCLE_ROUNDS - circleRoundsRemaining;
 

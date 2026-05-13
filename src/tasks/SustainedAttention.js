@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { saveTaskResult } from "../utils/taskResultApi";
 
 const TOTAL_ROUNDS = 50;
 const COUNTDOWN_SECONDS = 3;
@@ -70,6 +71,7 @@ function SustainedAttention({ currentTask, onBack }) {
   const roundTimerRef = useRef(null);
   const nextRoundTimerRef = useRef(null);
   const resultAnimationFrameRef = useRef(null);
+  const saveSentRef = useRef(false);
 
   const clearTimers = useCallback(() => {
     if (countdownTimerRef.current) {
@@ -238,6 +240,7 @@ function SustainedAttention({ currentTask, onBack }) {
     setCorrectCount(0);
     setAnimatedAccuracy(0);
     setAnimatedAverageReactionMs(0);
+    saveSentRef.current = false;
 
     beginInitialCountdown();
   }, [beginInitialCountdown, isStarted]);
@@ -333,6 +336,33 @@ function SustainedAttention({ currentTask, onBack }) {
       clearResultAnimation();
     };
   }, [clearResultAnimation, clearTimers]);
+
+  useEffect(() => {
+    console.log("[SustainedAttention] Save effect check:", { isFinished, saveSentRef: saveSentRef.current });
+    
+    if (!isFinished || saveSentRef.current) {
+      return;
+    }
+
+    const accuracyRate = (correctCount / TOTAL_ROUNDS) * 100;
+    const averageReactionMs = reactionTimesRef.current.length > 0
+      ? Math.round(reactionTimesRef.current.reduce((sum, value) => sum + value, 0) / reactionTimesRef.current.length)
+      : 0;
+
+    console.log("[SustainedAttention] Triggering save...", { averageReactionMs, accuracyRate });
+    saveSentRef.current = true;
+
+    void saveTaskResult("sustained_attention", {
+      averageReactionMs,
+      accuracyRate: Math.round(accuracyRate * 10) / 10,
+      compositeScore: ""
+    }).then((result) => {
+      console.log("[SustainedAttention] Save success:", result);
+    }).catch((error) => {
+      console.error("[SustainedAttention] 保存失敗:", error);
+      saveSentRef.current = false;
+    });
+  }, [correctCount, isFinished]);
 
   return (
     <div className="app-container task-page-container">

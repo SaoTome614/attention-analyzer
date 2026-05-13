@@ -3,7 +3,7 @@ const cors = require('cors');
 const bodyParser = require('body-parser');
 require('dotenv').config();
 
-const { registerUserToSheets } = require('./sheets/sheetsClient');
+const { registerUserToSheets, saveTaskResultToSheets } = require('./sheets/sheetsClient');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -36,6 +36,28 @@ app.post('/api/register-user', async (req, res) => {
     console.error('❌ Error registering user:', error.message);
     console.error('Stack:', error.stack);
     res.status(500).json({ error: error.message || 'Failed to register user to sheets' });
+  }
+});
+
+// 課題結果保存エンドポイント
+app.post('/api/task-result', async (req, res) => {
+  const { username, taskType, metrics } = req.body;
+
+  console.log('[/api/task-result] Received:', { username, taskType, metrics });
+
+  if (!username || !taskType || !metrics || typeof metrics !== 'object') {
+    console.error('[/api/task-result] Invalid params');
+    return res.status(400).json({ error: 'username, taskType and metrics are required' });
+  }
+
+  try {
+    console.log('[/api/task-result] Calling saveTaskResultToSheets...');
+    const result = await saveTaskResultToSheets({ username, taskType, metrics });
+    console.log('[/api/task-result] Success:', result);
+    res.json({ success: true, result });
+  } catch (error) {
+    console.error('[/api/task-result] Error:', error.message);
+    res.status(500).json({ error: error.message || 'Failed to save task result to sheets' });
   }
 });
 

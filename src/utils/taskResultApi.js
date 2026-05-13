@@ -1,0 +1,45 @@
+import { auth } from "../firebase";
+
+function getCurrentUsername() {
+  const displayName = auth.currentUser?.displayName?.trim();
+  if (displayName) {
+    return displayName;
+  }
+
+  const email = auth.currentUser?.email || "";
+  const atIndex = email.indexOf("@");
+  if (atIndex > 0) {
+    return email.slice(0, atIndex);
+  }
+
+  return "unknown-user";
+}
+
+export async function saveTaskResult(taskType, metrics) {
+  const backendUrl = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
+  const username = getCurrentUsername();
+
+  console.log("[taskResultApi] Saving:", { backendUrl, username, taskType, metrics });
+
+  const response = await fetch(`${backendUrl}/api/task-result`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      username,
+      taskType,
+      metrics
+    })
+  });
+
+  console.log("[taskResultApi] Response status:", response.status, response.statusText);
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error("[taskResultApi] Error response:", errorText);
+    throw new Error(errorText);
+  }
+
+  const result = await response.json();
+  console.log("[taskResultApi] Success response:", result);
+  return result;
+}

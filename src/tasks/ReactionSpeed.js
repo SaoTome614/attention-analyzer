@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { saveTaskResult } from "../utils/taskResultApi";
 
 const TARGET_SUCCESS_COUNT = 5;
 const MIN_GREEN_DELAY_MS = 3000;
@@ -31,6 +32,7 @@ function ReactionSpeed({ currentTask, onBack }) {
   const roundsCompletedRef = useRef(0);
   const handleRoundResultRef = useRef(null);
   const startTaskRef = useRef(null);
+  const saveSentRef = useRef(false);
 
   const clearRoundTimers = () => {
     if (greenTimerRef.current) {
@@ -216,6 +218,7 @@ function ReactionSpeed({ currentTask, onBack }) {
     setRoundsCompleted(0);
     successTimesRef.current = [];
     roundsCompletedRef.current = 0;
+    saveSentRef.current = false;
     setMeterSlots(Array(TARGET_SUCCESS_COUNT).fill("empty"));
     clearFinalResultTimer();
     clearAverageAnimationFrame();
@@ -318,6 +321,26 @@ function ReactionSpeed({ currentTask, onBack }) {
       clearAverageAnimationFrame();
     };
   }, []);
+
+  useEffect(() => {
+    console.log("[ReactionSpeed] Save effect check:", { phase, averageMs, saveSentRef: saveSentRef.current });
+    
+    if (phase !== "finished" || averageMs === null || saveSentRef.current) {
+      return;
+    }
+
+    console.log("[ReactionSpeed] Triggering save...");
+    saveSentRef.current = true;
+
+    void saveTaskResult("reaction_speed", {
+      averageReactionMs: averageMs
+    }).then((result) => {
+      console.log("[ReactionSpeed] Save success:", result);
+    }).catch((error) => {
+      console.error("[ReactionSpeed] 保存失敗:", error);
+      saveSentRef.current = false; // Allow retry if failed
+    });
+  }, [averageMs, phase]);
 
   const frameClassName = useMemo(() => {
     if (phase === "finished") {
