@@ -19,9 +19,9 @@ app.get('/api/health', (req, res) => {
 
 // ユーザー登録エンドポイント
 app.post('/api/register-user', async (req, res) => {
-  const { username, birthday } = req.body;
+  const { username, birthday, uid } = req.body;
 
-  console.log('📝 Register user request:', { username, birthday });
+  console.log('📝 Register user request:', { username, birthday, uid });
 
   if (!username || !birthday) {
     return res.status(400).json({ error: 'username and birthday are required' });
@@ -29,7 +29,7 @@ app.post('/api/register-user', async (req, res) => {
 
   try {
     console.log('🔄 Calling registerUserToSheets...');
-    const result = await registerUserToSheets(username, birthday);
+    const result = await registerUserToSheets(username, birthday, uid);
     console.log('✅ registerUserToSheets success:', result);
     res.json({ success: true, message: `User "${username}" registered to sheets` });
   } catch (error) {

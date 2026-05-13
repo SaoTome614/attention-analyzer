@@ -16,6 +16,7 @@ function doPost(e) {
 function handleRegisterUser(data) {
   const username = String(data.username || "").trim();
   const birthday = String(data.birthday || "").trim();
+  const uid = String(data.uid || "").trim();
   if (!username || !birthday) return jsonResponse({ error: "Missing required fields" });
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -23,7 +24,7 @@ function handleRegisterUser(data) {
   const usersSheet = ss.getSheetByName("users");
   const usersRow = findNextRowSequential(usersSheet, 2);
   const age = calculateAgeFromBirthday(birthday);
-  usersSheet.getRange(usersRow, 1, 1, 3).setValues([[username, birthday, age]]);
+  usersSheet.getRange(usersRow, 1, 1, 4).setValues([[username, birthday, age, uid]]);
 
   const reactionSheet = ss.getSheetByName("reaction_speed");
   const reactionRow = findNextRowSequential(reactionSheet, 2);

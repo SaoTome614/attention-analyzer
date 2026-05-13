@@ -2,6 +2,13 @@
 
 目的: バックエンドから指定スプレッドシートへ書き込み/参照を行い、個々のユーザはスプレッドシートを閲覧できない構成にする。
 
+users シートの列例:
+
+1. username
+2. birthday
+3. age
+4. firebase uid
+
 概要手順:
 
 1. Google Cloud Consoleでプロジェクトを作成
