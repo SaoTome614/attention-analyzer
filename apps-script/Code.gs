@@ -28,6 +28,13 @@ function handleRegisterUser(data) {
   const age = calculateAgeFromBirthday(birthday);
   // 列順を: A=生年月日, B=年齢, C=性別, D=利き手, E=ユーザー名, F=ユーザーid
   usersSheet.getRange(usersRow, 1, 1, 6).setValues([[birthday, age, gender, handedness, username, uid]]);
+  // 年齢がシートの表示形式で日付になってしまう場合があるため、年齢セルの表示形式を整数に固定する
+  try {
+    usersSheet.getRange(usersRow, 2).setNumberFormat("0");
+  } catch (e) {
+    // setNumberFormat が失敗しても処理全体は継続させる
+    console.warn('Failed to set number format for age cell:', e);
+  }
 
   const reactionSheet = ss.getSheetByName("reaction_speed");
   const reactionRow = findNextRowSequential(reactionSheet, 2);
