@@ -1,50 +1,54 @@
-# Google スプレッドシート連携 (サービスアカウント)
+# Google スプレッドシート連携（Apps Script 経由）
 
-目的: バックエンドから指定スプレッドシートへ書き込み/参照を行い、個々のユーザはスプレッドシートを閲覧できない構成にする。
+このプロジェクトはバックエンドから直接スプレッドシートに書き込むのではなく、Google Apps Script（Web アプリ）を仲介して書き込みを行います。すでに Web アプリをデプロイ済みの場合、バックエンド側で Apps Script のエンドポイントを環境変数 `APPS_SCRIPT_URL` に設定してください。
 
-users シートの列例:
+デプロイ済み Web アプリの例（提供された情報）:
 
-1. username
-2. birthday
-3. age
-4. firebase uid
+- デプロイ ID: `AKfycbxqFElpfFs5wjQ955degpOaJlcD0JvAi1KOxFU2TMg0NjIG__uu2T7Y8eE-kcmzwQPv`
+- URL: `https://script.google.com/macros/s/AKfycbxqFElpfFs5wjQ955degpOaJlcD0JvAi1KOxFU2TMg0NjIG__uu2T7Y8eE-kcmzwQPv/exec`
+- （任意）ライブラリ: `https://script.google.com/macros/library/d/1NJDFB7yvPFGSQxaEEf51cKZkAWycyL7AvJfsUNXY3Kb9M7dKOjtC9186/8`
 
-概要手順:
+Apps Script 側の `users` シートは現在以下の列順で保存されます（A→F）:
 
-1. Google Cloud Consoleでプロジェクトを作成
-2. APIとサービス > ライブラリ で "Google Sheets API" を有効化
-3. APIとサービス > 認証情報 でサービスアカウントを作成
-   - ロールは基本的に不要 (Ownerは避ける)。キーをJSONで作成してダウンロードする。
-4. ダウンロードしたJSONキーをリポジトリ外に保管し、開発用環境に配置します。例: `credentials/service-account.json`
-5. スプレッドシートの共有設定で、サービスアカウントのメールアドレス（例: my-sa@project.iam.gserviceaccount.com）を編集者として追加する。
-6. 環境変数を設定するか、`credentials/service-account.json`を置く:
+- A: 生年月日
+- B: 年齢
+- C: 性別
+- D: 利き手
+- E: ユーザー名
+- F: ユーザーid
 
-```
-export GOOGLE_APPLICATION_CREDENTIALS=./credentials/service-account.json
-export SHEET_ID=1S2tvmKLCdHaLH2eKTZKkGNSroFEJxogw-Rs26g3_7IM
-```
+バックエンド（`sheets/sheetsClient.js`）はデフォルトで埋め込みの URL を使いますが、運用では `.env` または環境変数でオーバーライドすることを推奨します。
 
-Windows PowerShell例:
+例: `.env` ファイルに記載する内容（プロジェクトルート）:
 
 ```
-$env:GOOGLE_APPLICATION_CREDENTIALS = "C:\path\to\credentials\service-account.json"
-$env:SHEET_ID = "1S2tvmKLCdHaLH2eKTZKkGNSroFEJxogw-Rs26g3_7IM"
+APPS_SCRIPT_URL=https://script.google.com/macros/s/AKfycbxqFElpfFs5wjQ955degpOaJlcD0JvAi1KOxFU2TMg0NjIG__uu2T7Y8eE-kcmzwQPv/exec
 ```
 
-使用方法:
+Windows PowerShell 一時セット例:
 
-- 依存をインストール:
-
-```bash
-npm install
+```powershell
+$env:APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxqFElpfFs5wjQ955degpOaJlcD0JvAi1KOxFU2TMg0NjIG__uu2T7Y8eE-kcmzwQPv/exec"
 ```
 
-- サンプルスクリプトを実行:
+必要な運用手順:
 
-```bash
-node sheets/example_usage.js
-```
+- `server.js` を実行している環境（開発サーバ／本番）で `APPS_SCRIPT_URL` を設定し、サーバーを再起動してください。
+- Apps Script 側でスプレッドシートの書き込み権限があることを確認してください（通常はスクリプト所有者の権限で実行されます）。
 
-注意事項:
-- サービスアカウントJSONは絶対にリポジトリにコミットしないでください。
-- 個々ユーザがスプレッドシートを見れないようにするには、スプレッドシートの共有をサービスアカウントと自分のアカウントのみにすること。
+既存のサービスアカウント方式の記述はこのリポジトリでは使われていないため、特に変更の必要はありません。
+
+問題が起きた場合は、次の点を確認してください:
+
+- フロントからの登録時、`gender` と `handedness` がフォームで入力されているか
+- サーバーログ（`server.js`）に `/api/register-user` の受信内容が正しく出力されているか
+- Apps Script の Web アプリで `doPost` がエラーを返していないか（デプロイ後のログを確認）
+
+必要なら私が以下を代行します:
+
+- `.env` の例ファイルを作成
+- サーバー再起動手順のコマンド提示
+- デバッグ用に受信ログの出力を一時的に追加
+
+---
+

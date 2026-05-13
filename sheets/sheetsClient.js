@@ -1,5 +1,5 @@
 // ユーザー登録時にスプレッドシートに記録（Apps Script 経由）
-async function registerUserToSheets(username, birthday, uid) {
+async function registerUserToSheets(username, birthday, gender, handedness, uid) {
   const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbxqFElpfFs5wjQ955degpOaJlcD0JvAi1KOxFU2TMg0NjIG__uu2T7Y8eE-kcmzwQPv/exec';
   
   console.log('📤 Sending request to Apps Script:', appsScriptUrl);
@@ -12,6 +12,8 @@ async function registerUserToSheets(username, birthday, uid) {
     body: JSON.stringify({
       username,
       birthday,
+      gender,
+      handedness,
       uid: uid || ''
     })
   });

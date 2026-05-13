@@ -16,6 +16,8 @@ function doPost(e) {
 function handleRegisterUser(data) {
   const username = String(data.username || "").trim();
   const birthday = String(data.birthday || "").trim();
+  const gender = String(data.gender || "").trim();
+  const handedness = String(data.handedness || "").trim();
   const uid = String(data.uid || "").trim();
   if (!username || !birthday) return jsonResponse({ error: "Missing required fields" });
 
@@ -24,7 +26,8 @@ function handleRegisterUser(data) {
   const usersSheet = ss.getSheetByName("users");
   const usersRow = findNextRowSequential(usersSheet, 2);
   const age = calculateAgeFromBirthday(birthday);
-  usersSheet.getRange(usersRow, 1, 1, 4).setValues([[username, birthday, age, uid]]);
+  // 列順を: A=生年月日, B=年齢, C=性別, D=利き手, E=ユーザー名, F=ユーザーid
+  usersSheet.getRange(usersRow, 1, 1, 6).setValues([[birthday, age, gender, handedness, username, uid]]);
 
   const reactionSheet = ss.getSheetByName("reaction_speed");
   const reactionRow = findNextRowSequential(reactionSheet, 2);

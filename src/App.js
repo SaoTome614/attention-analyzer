@@ -63,6 +63,8 @@ function App() {
   const [birthYear, setBirthYear] = useState("");
   const [birthMonth, setBirthMonth] = useState("");
   const [birthDay, setBirthDay] = useState("");
+  const [gender, setGender] = useState("");
+  const [handedness, setHandedness] = useState("");
   const [signupMessage, setSignupMessage] = useState("");
   const [signupLoading, setSignupLoading] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -204,7 +206,9 @@ function App() {
       !confirmPassword ||
       !birthYear ||
       !birthMonth ||
-      !birthDay
+      !birthDay ||
+      !gender ||
+      !handedness
     ) {
       setSignupMessage("未入力の項目があります");
       return;
@@ -277,6 +281,8 @@ function App() {
           body: JSON.stringify({
             username: username.trim(),
             birthday,
+            gender,
+            handedness,
             uid: user.uid
           })
         });
@@ -293,6 +299,8 @@ function App() {
         usernameLower: normalizedUsername,
         email: authEmail,
         birthday,
+        gender,
+        handedness,
         createdAt: serverTimestamp()
       }).catch((firestoreError) => {
         console.error("users保存失敗:", firestoreError);
@@ -304,6 +312,8 @@ function App() {
       setBirthYear("");
       setBirthMonth("");
       setBirthDay("");
+      setGender("");
+      setHandedness("");
 
       window.location.replace("/dashboard");
     } catch (error) {
@@ -496,6 +506,78 @@ function App() {
               onChange={handleBirthDayChange}
               onBlur={handleBirthDayBlur}
             />
+          </div>
+
+          <div className="single-select-row single-select-row-tight">
+            <label className="single-select-row-label">性別</label>
+            <div className="single-select-group" role="radiogroup" aria-label="性別">
+            <label className="single-select-option">
+              <input
+                type="radio"
+                name="gender"
+                value="男"
+                checked={gender === "男"}
+                onChange={(e) => setGender(e.target.value)}
+              />
+              <span>男</span>
+            </label>
+            <label className="single-select-option">
+              <input
+                type="radio"
+                name="gender"
+                value="女"
+                checked={gender === "女"}
+                onChange={(e) => setGender(e.target.value)}
+              />
+              <span>女</span>
+            </label>
+            <label className="single-select-option">
+              <input
+                type="radio"
+                name="gender"
+                value="他"
+                checked={gender === "他"}
+                onChange={(e) => setGender(e.target.value)}
+              />
+              <span>他</span>
+            </label>
+            </div>
+          </div>
+
+          <div className="single-select-row">
+            <label className="single-select-row-label">利手</label>
+            <div className="single-select-group" role="radiogroup" aria-label="利き手">
+            <label className="single-select-option">
+              <input
+                type="radio"
+                name="handedness"
+                value="左"
+                checked={handedness === "左"}
+                onChange={(e) => setHandedness(e.target.value)}
+              />
+              <span>左</span>
+            </label>
+            <label className="single-select-option">
+              <input
+                type="radio"
+                name="handedness"
+                value="右"
+                checked={handedness === "右"}
+                onChange={(e) => setHandedness(e.target.value)}
+              />
+              <span>右</span>
+            </label>
+            <label className="single-select-option">
+              <input
+                type="radio"
+                name="handedness"
+                value="両"
+                checked={handedness === "両"}
+                onChange={(e) => setHandedness(e.target.value)}
+              />
+              <span>両</span>
+            </label>
+            </div>
           </div>
 
           <label>ユーザー名</label>
