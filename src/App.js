@@ -463,14 +463,6 @@ function App() {
         <img src="/banner.png" alt="Banner" className="banner" />
 
         <form className="auth-form" onSubmit={handleSignup}>
-          <label>ユーザー名</label>
-          <input
-            type="text"
-            value={username}
-            maxLength={20}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-
           <label>生年月日</label>
           <div className="birthday-inputs">
             <input
@@ -505,6 +497,14 @@ function App() {
               onBlur={handleBirthDayBlur}
             />
           </div>
+
+          <label>ユーザー名</label>
+          <input
+            type="text"
+            value={username}
+            maxLength={20}
+            onChange={(e) => setUsername(e.target.value)}
+          />
 
           <label>パスワード</label>
           <input
