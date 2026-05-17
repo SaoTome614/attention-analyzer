@@ -11,6 +11,7 @@ const AVERAGE_COUNTUP_DURATION_MS = 1200;
 
 function ReactionSpeed({ currentTask, onBack }) {
   const [isStarted, setIsStarted] = useState(false);
+  const [isPractice, setIsPractice] = useState(false);
   const [phase, setPhase] = useState("idle");
   const [isResultAnimationDone, setIsResultAnimationDone] = useState(false);
   const [displayText, setDisplayText] = useState("スペースキーを押して開始");
@@ -160,6 +161,19 @@ function ReactionSpeed({ currentTask, onBack }) {
     clearRoundTimers();
     setPhase("result");
 
+    if (isPractice) {
+      if (resultType === "success") {
+        setDisplayText(`${reactionMs} ms`);
+      } else if (resultType === "tooEarly") {
+        setDisplayText("早すぎます");
+      } else if (resultType === "miss") {
+        setDisplayText("失敗");
+      }
+
+      beginCountdownToNext();
+      return;
+    }
+
     if (resultType === "success") {
       const nextSuccessTimes = [...successTimesRef.current, reactionMs];
       const nextRoundsCompleted = roundsCompletedRef.current + 1;
@@ -223,6 +237,19 @@ function ReactionSpeed({ currentTask, onBack }) {
     clearFinalResultTimer();
     clearAverageAnimationFrame();
     startRound();
+  };
+
+  const exitPractice = () => {
+    setIsPractice(false);
+    setIsStarted(false);
+    setPhase("idle");
+    setDisplayText("スペースキーを押して開始");
+    setCountdown(0);
+    clearRoundTimers();
+    clearCountdownTimer();
+    clearFinalResultTimer();
+    clearAverageAnimationFrame();
+    setMeterSlots(Array(TARGET_SUCCESS_COUNT).fill("empty"));
   };
 
   successTimesRef.current = successTimes;
@@ -362,7 +389,7 @@ function ReactionSpeed({ currentTask, onBack }) {
   const showAverageResult = phase === "finished" && averageMs !== null;
 
   return (
-    <div className="app-container task-page-container">
+  <div className={`app-container task-page-container${isPractice ? " practice" : ""}`}>
       <div className="task-page-header">
         <span className="task-emoji task-page-emoji" aria-hidden="true">
           {currentTask.emoji}
@@ -396,18 +423,32 @@ function ReactionSpeed({ currentTask, onBack }) {
       </div>
 
       <div className="task-page-actions">
-        <div className="reaction-meter" aria-label="進捗メーター">
-          {meterSlots.map((slot, index) => (
-            <span key={index} className={`reaction-meter-cell reaction-meter-cell-${slot}`} aria-hidden="true" />
-          ))}
+        {isPractice ? (
+          <p className="practice-mode-banner reaction-rule">現在 練習モード</p>
+        ) : (
+          <div className="reaction-meter" aria-label="進捗メーター">
+            {meterSlots.map((slot, index) => (
+              <span key={index} className={`reaction-meter-cell reaction-meter-cell-${slot}`} aria-hidden="true" />
+            ))}
+          </div>
+        )}
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            className="dashboard-menu-button task-practice-button"
+            type="button"
+            disabled={!isPractice && (isStarted || isResultAnimationDone || phase === "finished")}
+            onClick={() => { if (isPractice) { exitPractice(); } else { setIsPractice(true); } }}
+          >
+            <span className="menu-text">PRACTICE</span>
+          </button>
+          <button
+            className="dashboard-menu-button task-back-button"
+            type="button"
+            onClick={() => { exitPractice(); onBack(); }}
+          >
+            <span className="menu-text">戻る</span>
+          </button>
         </div>
-        <button
-          className="dashboard-menu-button task-back-button"
-          type="button"
-          onClick={onBack}
-        >
-          <span className="menu-text">戻る</span>
-        </button>
       </div>
     </div>
   );

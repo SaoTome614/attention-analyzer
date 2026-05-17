@@ -107,6 +107,7 @@ function createRandomCirclePositionWithConstraints(containerRect, diameterPx, sp
 
 function MultiTask({ currentTask, onBack }) {
   const [circleRoundsRemaining, setCircleRoundsRemaining] = useState(TOTAL_CIRCLE_ROUNDS);
+  const [isPractice, setIsPractice] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [started, setStarted] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
@@ -124,6 +125,8 @@ function MultiTask({ currentTask, onBack }) {
 
   const taskContentRef = useRef(null);
   const startPromptRef = useRef(null);
+  const initialPositionRef = useRef(true);
+  const prevCirclePositionRef = useRef(null);
   const nextNumberTimerRef = useRef(null);
   const spacebarTimeoutRef = useRef(null);
   const resultAnimationFrameRef = useRef(null);
@@ -180,11 +183,22 @@ function MultiTask({ currentTask, onBack }) {
     circleStatsRef.current = { clicks: 0, appearances: 0 };
     missClickCountRef.current = 0;
     saveSentRef.current = false;
+    // ensure the circle is reset to the initial fixed position and
+    // prevent the layout-effect from recalculating it again
+    setCirclePosition({ x: 50, y: 20 });
+    initialPositionRef.current = false;
+    prevCirclePositionRef.current = null;
   }, [
     clearNextNumberTimer,
     clearResultAnimation,
     clearSpacebarTimeout
   ]);
+
+  const exitPractice = useCallback(() => {
+    setIsPractice(false);
+    prevCirclePositionRef.current = null;
+    resetToInitialScreen();
+  }, [resetToInitialScreen]);
 
   const displayNextSpacebarNumber = useCallback(() => {
     clearNextNumberTimer();
@@ -315,6 +329,10 @@ function MultiTask({ currentTask, onBack }) {
   useLayoutEffect(() => {
     if (started || isFinished) return;
 
+    // Only compute initial automatic position once on mount. After that
+    // keep the circle at its explicit position (so toggling PRACTICE won't shift it).
+    if (!initialPositionRef.current) return;
+
     const container = taskContentRef.current;
     const promptEl = startPromptRef.current;
 
@@ -329,6 +347,7 @@ function MultiTask({ currentTask, onBack }) {
     const clampedY = Math.max(verticalPadding, Math.min(midpointY, 100 - verticalPadding));
 
     setCirclePosition({ x: clampedX, y: clampedY });
+    initialPositionRef.current = false;
   }, [isFinished, started]);
 
   const handleCircleClick = useCallback(() => {
@@ -342,6 +361,12 @@ function MultiTask({ currentTask, onBack }) {
     }
 
     circleStatsRef.current.clicks += 1;
+    if (isPractice) {
+      // in practice mode, don't decrease rounds; just show next circle
+      showNextCircle();
+      return;
+    }
+
     setCircleRoundsRemaining((previous) => {
       const next = Math.max(0, previous - 1);
 
@@ -353,7 +378,7 @@ function MultiTask({ currentTask, onBack }) {
 
       return next;
     });
-  }, [finishTask, isFinished, isRunning, showNextCircle, startTask, started]);
+  }, [finishTask, isFinished, isRunning, showNextCircle, startTask, started, isPractice]);
 
   const handleTaskContentClick = useCallback((event) => {
     if (!started || isFinished) {
@@ -548,7 +573,7 @@ function MultiTask({ currentTask, onBack }) {
   const circleRoundsCompleted = TOTAL_CIRCLE_ROUNDS - circleRoundsRemaining;
 
   return (
-    <div className="app-container task-page-container">
+    <div className={`app-container task-page-container${isPractice ? " practice" : ""}`}>
       <div className="task-page-header">
         <span className="task-emoji task-page-emoji" aria-hidden="true">
           {currentTask.emoji}
@@ -586,7 +611,7 @@ function MultiTask({ currentTask, onBack }) {
         </div>
       </div>
 
-      <div className="task-frame multi-task-frame" aria-label="マルチタスク">
+      <div className={`task-frame multi-task-frame`} aria-label="マルチタスク">
         <div className="multi-task-content" ref={taskContentRef} onClick={handleTaskContentClick}>
           {isFinished ? (
             <div className="inhibitory-result-block">
@@ -679,18 +704,32 @@ function MultiTask({ currentTask, onBack }) {
       </div>
 
       <div className="task-page-actions inhibitory-actions">
-        <div className="reaction-meter inhibitory-meter" aria-label="円の進捗">
-          {Array.from({ length: TOTAL_CIRCLE_ROUNDS }, (_, index) => (
-            <span
-              key={index}
-              className={`reaction-meter-cell ${index < circleRoundsCompleted ? "reaction-meter-cell-success" : ""}`}
-              aria-hidden="true"
-            />
-          ))}
+        {isPractice ? (
+          <p className="practice-mode-banner reaction-rule">現在 練習モード</p>
+        ) : (
+          <div className="reaction-meter inhibitory-meter" aria-label="円の進捗">
+            {Array.from({ length: TOTAL_CIRCLE_ROUNDS }, (_, index) => (
+              <span
+                key={index}
+                className={`reaction-meter-cell ${index < circleRoundsCompleted ? "reaction-meter-cell-success" : ""}`}
+                aria-hidden="true"
+              />
+            ))}
+          </div>
+        )}
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            className="dashboard-menu-button task-practice-button"
+            type="button"
+            disabled={!isPractice && (started || isFinished || isResultAnimationDone)}
+            onClick={() => { if (isPractice) { exitPractice(); } else { prevCirclePositionRef.current = circlePosition; setIsPractice(true); } }}
+          >
+            <span className="menu-text">PRACTICE</span>
+          </button>
+          <button className="dashboard-menu-button task-back-button" type="button" onClick={() => { exitPractice(); onBack(); }}>
+            <span className="menu-text">戻る</span>
+          </button>
         </div>
-        <button className="dashboard-menu-button task-back-button" type="button" onClick={onBack}>
-          <span className="menu-text">戻る</span>
-        </button>
       </div>
     </div>
   );

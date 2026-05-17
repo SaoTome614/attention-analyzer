@@ -14,13 +14,24 @@ function isPortAvailable(port) {
   }
 }
 
-function startCommand(command, args, label) {
+function findAvailablePort(startPort, range = 100) {
+  for (let i = 0; i < range; i += 1) {
+    const port = startPort + i;
+    if (isPortAvailable(port)) {
+      return port;
+    }
+  }
+  return null;
+}
+
+function startCommand(command, args, label, extraEnv = {}) {
   const child = spawn(command, args, {
     stdio: 'inherit',
     shell: true,
     env: {
       ...process.env,
-      CI: label === 'client' ? 'true' : process.env.CI
+      CI: label === 'client' ? 'true' : process.env.CI,
+      ...extraEnv
     }
   });
 
@@ -34,8 +45,14 @@ function startCommand(command, args, label) {
 }
 
 function openClientInBrowser() {
+  // kept for backwards compatibility; prefer openClientInBrowser(port)
+  openClientInBrowserWithPort(3000);
+}
+
+function openClientInBrowserWithPort(port) {
+  const url = `http://localhost:${port}`;
   if (process.platform === 'win32') {
-    spawn('cmd', ['/c', 'start', '', 'http://localhost:3000'], {
+    spawn('cmd', ['/c', 'start', '', url], {
       detached: true,
       stdio: 'ignore',
       shell: false
@@ -43,7 +60,7 @@ function openClientInBrowser() {
     return;
   }
 
-  spawn('xdg-open', ['http://localhost:3000'], {
+  spawn('xdg-open', [url], {
     detached: true,
     stdio: 'ignore',
     shell: false
@@ -53,21 +70,25 @@ function openClientInBrowser() {
 async function main() {
   const children = [];
 
-  const backendAvailable = await isPortAvailable(5000);
-  if (backendAvailable) {
-    console.log('Starting backend on port 5000');
-    children.push(startCommand('npm', ['run', 'server'], 'backend'));
+  // choose backend port automatically within range
+  const backendPort = findAvailablePort(5000, 100);
+  if (backendPort) {
+    console.log(`Starting backend on port ${backendPort}`);
+    children.push(startCommand('npm', ['run', 'server'], 'backend', { PORT: `${backendPort}` }));
   } else {
-    console.log('Backend port 5000 is already in use; leaving existing backend running');
+    console.log('No available backend port found in range 5000-5099; leaving existing backend running if present');
   }
 
-  const clientAvailable = await isPortAvailable(3000);
-  if (clientAvailable) {
-    console.log('Starting client on port 3000');
-    children.push(startCommand('npm', ['run', 'client'], 'client'));
+  // choose client port automatically within range
+  const clientPort = findAvailablePort(3000, 100);
+  if (clientPort) {
+    console.log(`Starting client on port ${clientPort}`);
+    // Prevent CRA from opening a browser tab itself; we'll open a single controlled tab.
+    children.push(startCommand('npm', ['run', 'client'], 'client', { PORT: `${clientPort}`, BROWSER: 'none' }));
+    openClientInBrowserWithPort(clientPort);
   } else {
-    console.log('Client port 3000 is already in use; leaving existing client running');
-    openClientInBrowser();
+    console.log('No available client port found in range 3000-3099; leaving existing client running if present');
+    openClientInBrowserWithPort(3000);
   }
 
   if (children.length === 0) {

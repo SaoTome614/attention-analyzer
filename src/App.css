@@ -516,6 +516,37 @@
   background: rgba(125, 125, 125, 0.24);
 }
 
+/* 練習モード用のフレームとバナー */
+.task-page-container {
+  position: relative;
+}
+
+/* Draw decorative practice border around the centered task frame from the container
+   so the task frame's own size/position isn't affected. */
+.task-page-container.practice::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--task-frame-width);
+  height: var(--task-frame-height);
+  transform: translate(-50%, -50%);
+  border: 4px solid #7bcf8a;
+  pointer-events: none;
+  box-sizing: content-box;
+}
+
+.practice-mode-banner {
+  margin-right: auto;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #7bcf8a;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+}
+
 .inhibitory-content {
   width: 100%;
   height: 100%;
@@ -823,6 +854,38 @@
   flex: 0 0 min(90px, 27vw);
   gap: 0;
   padding: 8px 0;
+}
+
+.dashboard-menu-button.task-practice-button {
+  width: min(90px, 27vw);
+  flex: 0 0 min(90px, 27vw);
+  gap: 0;
+  padding: 8px 0;
+}
+
+.dashboard-menu-button.task-practice-button {
+  /* 練習ボタンを緑系に変更（戻るボタンの青みの濃さに合わせる） */
+  background: #7bcf8a;
+  color: #ffffff;
+}
+
+.dashboard-menu-button.task-practice-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.dashboard-menu-button.task-practice-button:hover {
+  background: #66be73;
+}
+
+/* Prevent disabled practice button from changing color on hover */
+.dashboard-menu-button.task-practice-button:disabled:hover {
+  background: #7bcf8a;
+}
+
+.dashboard-menu-button.task-practice-button:focus-visible {
+  outline: 3px solid #cfeedc;
+  outline-offset: 2px;
 }
 
 .dashboard-menu-button.task-back-button:disabled {

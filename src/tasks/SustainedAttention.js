@@ -50,6 +50,7 @@ function createRounds() {
 
 function SustainedAttention({ currentTask, onBack }) {
   const [isStarted, setIsStarted] = useState(false);
+  const [isPractice, setIsPractice] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
   const [isResultAnimationDone, setIsResultAnimationDone] = useState(false);
   const [displayText, setDisplayText] = useState("スペースキーを押して開始");
@@ -97,6 +98,18 @@ function SustainedAttention({ currentTask, onBack }) {
     }
   }, []);
 
+  const exitPractice = useCallback(() => {
+    setIsPractice(false);
+    setIsStarted(false);
+    setIsFinished(false);
+    setDisplayText("スペースキーを押して開始");
+    setCountdown(0);
+    setCurrentLetter(null);
+    clearTimers();
+    clearResultAnimation();
+    setMeterSlots(Array(TOTAL_ROUNDS).fill("empty"));
+  }, [clearResultAnimation, clearTimers]);
+
   const updateMeterSlot = useCallback((index, status) => {
     setMeterSlots((prev) => {
       const next = [...prev];
@@ -132,7 +145,9 @@ function SustainedAttention({ currentTask, onBack }) {
       setCorrectCount(correctCountRef.current);
     }
 
-    updateMeterSlot(activeIndex, isSuccess ? "success" : "fail");
+    if (!isPractice) {
+      updateMeterSlot(activeIndex, isSuccess ? "success" : "fail");
+    }
     setCurrentLetter(null);
     targetStartTimeRef.current = null;
 
@@ -140,6 +155,31 @@ function SustainedAttention({ currentTask, onBack }) {
       const nextIndex = activeIndex + 1;
 
       if (nextIndex >= TOTAL_ROUNDS) {
+        if (isPractice) {
+          // loop back to start in practice mode
+          roundIndexRef.current = 0;
+
+          const nextRoundLoop = roundsRef.current[0];
+          respondedRef.current = false;
+          awaitingResponseRef.current = true;
+          setCurrentLetter(nextRoundLoop.letter);
+          setDisplayText("");
+
+          if (nextRoundLoop.isTarget) {
+            targetStartTimeRef.current = performance.now();
+          } else {
+            targetStartTimeRef.current = null;
+          }
+
+          roundTimerRef.current = setTimeout(() => {
+            if (!respondedRef.current) {
+              finalizeRound(false);
+            }
+          }, STIMULUS_DURATION_MS);
+
+          return;
+        }
+
         clearTimers();
         setIsStarted(false);
         setIsFinished(true);
@@ -168,7 +208,7 @@ function SustainedAttention({ currentTask, onBack }) {
         }
       }, STIMULUS_DURATION_MS);
     }, INTER_ROUND_DELAY_MS);
-  }, [clearTimers, updateMeterSlot]);
+  }, [clearTimers, updateMeterSlot, isPractice]);
 
   const showRound = useCallback((roundIndex) => {
     roundIndexRef.current = roundIndex;
@@ -365,7 +405,7 @@ function SustainedAttention({ currentTask, onBack }) {
   }, [correctCount, isFinished]);
 
   return (
-    <div className="app-container task-page-container">
+    <div className={`app-container task-page-container${isPractice ? " practice" : ""}`}>
       <div className="task-page-header">
         <span className="task-emoji task-page-emoji" aria-hidden="true">
           {currentTask.emoji}
@@ -381,7 +421,7 @@ function SustainedAttention({ currentTask, onBack }) {
         </div>
       </div>
 
-      <div className="task-frame inhibitory-frame" aria-label="持続性注意課題">
+      <div className={`task-frame inhibitory-frame`} aria-label="持続性注意課題">
         <div className="inhibitory-content">
           {isFinished ? (
             <div className="inhibitory-result-block">
@@ -410,27 +450,35 @@ function SustainedAttention({ currentTask, onBack }) {
       </div>
 
       <div className="task-page-actions sustained-actions">
-        <div className="sustained-meter" aria-label="進捗メーター">
-          <div className="sustained-meter-row sustained-meter-row-20">
-            {meterSlots.slice(0, 20).map((slot, index) => (
-              <span key={index} className={`reaction-meter-cell reaction-meter-cell-${slot}`} aria-hidden="true" />
-            ))}
+        {isPractice ? (
+          <p className="practice-mode-banner reaction-rule">現在 練習モード</p>
+        ) : (
+          <div className="sustained-meter" aria-label="進捗メーター">
+            <div className="sustained-meter-row sustained-meter-row-20">
+              {meterSlots.slice(0, 20).map((slot, index) => (
+                <span key={index} className={`reaction-meter-cell reaction-meter-cell-${slot}`} aria-hidden="true" />
+              ))}
+            </div>
+            <div className="sustained-meter-row sustained-meter-row-20">
+              {meterSlots.slice(20, 40).map((slot, index) => (
+                <span key={index + 20} className={`reaction-meter-cell reaction-meter-cell-${slot}`} aria-hidden="true" />
+              ))}
+            </div>
+            <div className="sustained-meter-row sustained-meter-row-10">
+              {meterSlots.slice(40, 50).map((slot, index) => (
+                <span key={index + 40} className={`reaction-meter-cell reaction-meter-cell-${slot}`} aria-hidden="true" />
+              ))}
+            </div>
           </div>
-          <div className="sustained-meter-row sustained-meter-row-20">
-            {meterSlots.slice(20, 40).map((slot, index) => (
-              <span key={index + 20} className={`reaction-meter-cell reaction-meter-cell-${slot}`} aria-hidden="true" />
-            ))}
-          </div>
-          <div className="sustained-meter-row sustained-meter-row-10">
-            {meterSlots.slice(40, 50).map((slot, index) => (
-              <span key={index + 40} className={`reaction-meter-cell reaction-meter-cell-${slot}`} aria-hidden="true" />
-            ))}
-          </div>
+        )}
+        <div style={{ display: "flex", gap: 8 }}>
+          <button className="dashboard-menu-button task-practice-button" type="button" disabled={!isPractice && (isStarted || isFinished || isResultAnimationDone)} onClick={() => { if (isPractice) { exitPractice(); } else { setIsPractice(true); } }}>
+            <span className="menu-text">PRACTICE</span>
+          </button>
+          <button className="dashboard-menu-button task-back-button" type="button" onClick={() => { exitPractice(); onBack(); }}>
+            <span className="menu-text">戻る</span>
+          </button>
         </div>
-
-        <button className="dashboard-menu-button task-back-button" type="button" onClick={onBack}>
-          <span className="menu-text">戻る</span>
-        </button>
       </div>
     </div>
   );

@@ -25,6 +25,7 @@ function generateRoundColors() {
 
 function InhibitoryControl({ currentTask, onBack }) {
   const [isStarted, setIsStarted] = useState(false);
+  const [isPractice, setIsPractice] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
   const [isResultAnimationDone, setIsResultAnimationDone] = useState(false);
   const [currentColor, setCurrentColor] = useState(null);
@@ -103,8 +104,12 @@ function InhibitoryControl({ currentTask, onBack }) {
 
   const showRound = useCallback((nextIndex) => {
     if (nextIndex >= TOTAL_ROUNDS) {
-      finishTask();
-      return;
+      if (isPractice) {
+        nextIndex = 0;
+      } else {
+        finishTask();
+        return;
+      }
     }
 
     const nextColor = roundsRef.current[nextIndex];
@@ -139,7 +144,7 @@ function InhibitoryControl({ currentTask, onBack }) {
         }, NEXT_ROUND_DELAY_MS);
       }, RED_AUTO_ADVANCE_MS);
     }
-  }, [clearTimers, finishTask, updateMeterSlot]);
+  }, [clearTimers, finishTask, updateMeterSlot, isPractice]);
 
   const completeCurrentRound = useCallback(() => {
     const activeIndex = roundIndexRef.current;
@@ -162,7 +167,9 @@ function InhibitoryControl({ currentTask, onBack }) {
     }
 
     clearTimers();
-    updateMeterSlot(activeIndex, meterStatus);
+    if (!isPractice) {
+      updateMeterSlot(activeIndex, meterStatus);
+    }
     setCurrentColor(null);
     setDisplayText("");
     greenStartTimeRef.current = null;
@@ -170,7 +177,7 @@ function InhibitoryControl({ currentTask, onBack }) {
     nextRoundTimerRef.current = setTimeout(() => {
       showRound(activeIndex + 1);
     }, NEXT_ROUND_DELAY_MS);
-  }, [clearTimers, showRound, updateMeterSlot]);
+  }, [clearTimers, showRound, updateMeterSlot, isPractice]);
 
   const beginInitialCountdown = useCallback(() => {
     clearTimers();
@@ -219,6 +226,36 @@ function InhibitoryControl({ currentTask, onBack }) {
     saveSentRef.current = false;
     beginInitialCountdown();
   }, [beginInitialCountdown, isStarted]);
+
+  const exitPractice = useCallback(() => {
+    // Reset UI and internal refs to initial pre-start state
+    setIsPractice(false);
+    setIsStarted(false);
+    setIsFinished(false);
+    setIsResultAnimationDone(false);
+    setCurrentColor(null);
+    setDisplayText("スペースキーを押して開始");
+    setCountdown(0);
+    setMispressCount(0);
+    setRedRoundCount(0);
+    setAverageGreenReactionMs(0);
+    setAnimatedRedIgnoreRate(0);
+    setAnimatedAverageGreenReactionMs(0);
+    setMeterSlots(Array(TOTAL_ROUNDS).fill("empty"));
+
+    // clear refs
+    roundsRef.current = [];
+    roundIndexRef.current = -1;
+    greenStartTimeRef.current = null;
+    greenReactionTimesRef.current = [];
+    redRoundCountRef.current = 0;
+    mispressCountRef.current = 0;
+    saveSentRef.current = false;
+
+    clearTimers();
+    clearResultAnimation();
+  }, [clearResultAnimation, clearTimers]);
+
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -278,7 +315,7 @@ function InhibitoryControl({ currentTask, onBack }) {
       const elapsed = now - startAt;
       const progress = Math.min(1, elapsed / COUNTUP_DURATION_MS);
       const easedProgress = 1 - Math.pow(1 - progress, 3);
-      const nextRedIgnoreRate = Math.round((100 - (100 - targetRedIgnoreRate) * easedProgress) * 10) / 10;
+      const nextRedIgnoreRate = Math.round((targetRedIgnoreRate * easedProgress) * 10) / 10;
       const nextAverageValue = Math.round(averageGreenReactionMs * easedProgress);
 
       setAnimatedRedIgnoreRate(nextRedIgnoreRate);
@@ -333,7 +370,7 @@ function InhibitoryControl({ currentTask, onBack }) {
   }, [averageGreenReactionMs, isFinished, mispressCount, redRoundCount]);
 
   return (
-    <div className="app-container task-page-container">
+    <div className={`app-container task-page-container${isPractice ? " practice" : ""}`}>
       <div className="task-page-header">
         <span className="task-emoji task-page-emoji" aria-hidden="true">
           {currentTask.emoji}
@@ -379,14 +416,28 @@ function InhibitoryControl({ currentTask, onBack }) {
       </div>
 
       <div className="task-page-actions inhibitory-actions">
-        <div className="reaction-meter inhibitory-meter" aria-label="進捗メーター">
-          {meterSlots.map((slot, index) => (
-            <span key={index} className={`reaction-meter-cell reaction-meter-cell-${slot}`} aria-hidden="true" />
-          ))}
+        {isPractice ? (
+          <p className="practice-mode-banner reaction-rule">現在 練習モード</p>
+        ) : (
+          <div className="reaction-meter inhibitory-meter" aria-label="進捗メーター">
+            {meterSlots.map((slot, index) => (
+              <span key={index} className={`reaction-meter-cell reaction-meter-cell-${slot}`} aria-hidden="true" />
+            ))}
+          </div>
+        )}
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            className="dashboard-menu-button task-practice-button"
+            type="button"
+            disabled={!isPractice && (isStarted || isFinished || isResultAnimationDone)}
+            onClick={() => { if (isPractice) { exitPractice(); } else { setIsPractice(true); } }}
+          >
+            <span className="menu-text">PRACTICE</span>
+          </button>
+          <button className="dashboard-menu-button task-back-button" type="button" onClick={() => { exitPractice(); onBack(); }}>
+            <span className="menu-text">戻る</span>
+          </button>
         </div>
-        <button className="dashboard-menu-button task-back-button" type="button" onClick={onBack}>
-          <span className="menu-text">戻る</span>
-        </button>
       </div>
     </div>
   );
