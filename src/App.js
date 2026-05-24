@@ -20,10 +20,179 @@ import InhibitoryControl from "./tasks/InhibitoryControl";
 import SustainedAttention from "./tasks/SustainedAttention";
 import MultiTask from "./tasks/MultiTask";
 
+const REPORT_TASKS = [
+  {
+    key: "reaction_speed",
+    emoji: "⚡",
+    label: "反応速度"
+  },
+  {
+    key: "inhibitory_control",
+    emoji: "🛑",
+    label: "抑制制御"
+  },
+  {
+    key: "multi_task",
+    emoji: "🔀",
+    label: "マルチタスク"
+  },
+  {
+    key: "sustained_attention",
+    emoji: "⏳",
+    label: "持続性注意"
+  }
+];
+
+function clampScore(value) {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+
+  return Math.min(100, Math.max(0, value));
+}
+
+function ReportRadarChart({ reportByTask }) {
+  const size = 420;
+  const center = size / 2;
+  const outerRadius = 138;
+  const ringSteps = [0.25, 0.5, 0.75, 1];
+  const labelDistance = outerRadius + 20; // さらに少し寄せる
+  const axisCardWidth = 140;
+  const axisCardHeight = 74;
+
+  const baseAxes = [
+    { key: "reaction_speed", angle: -90 },
+    { key: "inhibitory_control", angle: 0 },
+    { key: "multi_task", angle: 90 },
+    { key: "sustained_attention", angle: 180 }
+  ];
+
+  const axisConfig = baseAxes.map((a) => {
+    const radians = (a.angle * Math.PI) / 180;
+    const cardCenterX = center + Math.cos(radians) * labelDistance;
+    const cardCenterY = center + Math.sin(radians) * labelDistance;
+
+    return {
+      key: a.key,
+      angle: a.angle,
+      cardX: cardCenterX - (axisCardWidth / 2),
+      cardY: cardCenterY - (axisCardHeight / 2)
+    };
+  });
+
+  const points = axisConfig.map((axis) => {
+    const score = clampScore(reportByTask[axis.key]?.deviationScore ?? 0) / 100;
+    const radians = (axis.angle * Math.PI) / 180;
+    const radius = outerRadius * score;
+    const axisLabel = REPORT_TASKS.find((task) => task.key === axis.key) || {};
+
+    return {
+      ...axis,
+      label: axisLabel.label,
+      emoji: axisLabel.emoji,
+      subtitle: {
+        reaction_speed: "Reaction Speed",
+        inhibitory_control: "Inhibitory Control",
+        multi_task: "Multi Task",
+        sustained_attention: "Sustained Attention"
+      }[axis.key],
+      score,
+      x: center + Math.cos(radians) * radius,
+      y: center + Math.sin(radians) * radius
+    };
+  });
+
+  // animation: manage animated scores so grid/labels show always
+  const targetScores = axisConfig.map((axis) => clampScore(reportByTask[axis.key]?.deviationScore ?? 0) / 100);
+  const [animatedScores, setAnimatedScores] = useState(targetScores.map(() => 0));
+
+  useEffect(() => {
+    // detect if there's any real data (non-zero or defined)
+    const hasData = axisConfig.some((axis) => typeof reportByTask[axis.key]?.deviationScore === 'number');
+
+    if (!hasData) {
+      // keep zeros
+      setAnimatedScores(targetScores.map(() => 0));
+      return undefined;
+    }
+
+    let rafId = null;
+    const startTime = performance.now();
+    const duration = 800;
+
+    const animate = (now) => {
+      const t = Math.max(0, Math.min(1, (now - startTime) / duration));
+      const eased = 1 - (1 - t) * (1 - t);
+      const newScores = targetScores.map((target) => target * eased);
+
+      setAnimatedScores(newScores);
+
+      if (t < 1) {
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+
+    rafId = requestAnimationFrame(animate);
+
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reportByTask]);
+
+  const polygonPoints = axisConfig.map((axis, i) => {
+    const radians = (axis.angle * Math.PI) / 180;
+    const radius = outerRadius * (animatedScores[i] ?? 0);
+    const x = center + Math.cos(radians) * radius;
+    const y = center + Math.sin(radians) * radius;
+    return `${x},${y}`;
+  }).join(" ");
+
+  const getDiamondPoints = (radius) => [
+    `${center},${center - radius}`,
+    `${center + radius},${center}`,
+    `${center},${center + radius}`,
+    `${center - radius},${center}`
+  ].join(" ");
+
+  return (
+    <svg className="report-chart" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="4課題の偏差値レーダーチャート">
+      <g className="report-grid">
+        {ringSteps.map((step) => (
+          <polygon key={step} points={getDiamondPoints(outerRadius * step)} />
+        ))}
+        <line x1={center} y1={center - outerRadius} x2={center} y2={center + outerRadius} />
+        <line x1={center - outerRadius} y1={center} x2={center + outerRadius} y2={center} />
+      </g>
+
+      <polygon className="report-data-outline" points={polygonPoints} />
+
+      {points.map((point) => (
+        <foreignObject
+          key={`${point.key}-label`}
+            data-axis={point.key}
+          x={point.cardX}
+          y={point.cardY}
+          width={axisCardWidth}
+          height={axisCardHeight}
+          overflow="visible"
+        >
+          <div xmlns="http://www.w3.org/1999/xhtml" className="report-axis-card">
+            <div className="report-axis-emoji" aria-hidden="true">{point.emoji}</div>
+            <div className="report-axis-name">{point.label}</div>
+            <div className="report-axis-subtitle">{point.subtitle}</div>
+          </div>
+        </foreignObject>
+      ))}
+    </svg>
+  );
+}
+
 function App() {
   const pathname = window.location.pathname;
   const isSignupPage = pathname === "/signup";
   const isDashboardPage = pathname === "/dashboard";
+  const isReportPage = pathname === "/report";
   const taskPages = {
     "/tasks/reaction-speed": {
       title: "反応速度",
@@ -48,10 +217,9 @@ function App() {
   };
   const currentTask = taskPages[pathname];
   const isTaskPage = Boolean(currentTask);
-  const isProtectedPage = isDashboardPage || isTaskPage;
+  const isProtectedPage = isDashboardPage || isTaskPage || isReportPage;
   const currentYear = new Date().getFullYear();
   const minBirthYear = currentYear - 100;
-
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginMessage, setLoginMessage] = useState("");
@@ -71,7 +239,12 @@ function App() {
   const [authUser, setAuthUser] = useState(auth.currentUser);
   const [protectedPageReady, setProtectedPageReady] = useState(!isProtectedPage);
   const [dashboardUsername, setDashboardUsername] = useState("");
-  const dashboardUserName = dashboardUsername || authUser?.displayName || authUser?.email?.split("@")[0] || "ユーザー";
+  const [reportData, setReportData] = useState(null);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState("");
+  const authFallbackUsername = authUser?.displayName?.trim() || authUser?.email?.split("@")[0]?.trim() || "";
+  const resolvedUsername = dashboardUsername || authFallbackUsername;
+  const dashboardUserName = resolvedUsername || "ユーザー";
 
   const buildAuthEmailFromUsername = (value) => {
     const normalized = value.trim().toLowerCase();
@@ -113,7 +286,7 @@ function App() {
   }, [isProtectedPage, isSignupPage, pathname, signupLoading]);
 
   useEffect(() => {
-    if (isDashboardPage && authUser?.uid) {
+    if ((isDashboardPage || isReportPage) && authUser?.uid) {
       const loadUsername = async () => {
         try {
           const userDoc = await getDoc(doc(db, "users", authUser.uid));
@@ -126,7 +299,51 @@ function App() {
       };
       loadUsername();
     }
-  }, [isDashboardPage, authUser?.uid]);
+  }, [authUser?.uid, isDashboardPage, isReportPage]);
+
+  useEffect(() => {
+    if (!isReportPage || !resolvedUsername) {
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    const loadReportData = async () => {
+      try {
+        setReportLoading(true);
+        setReportError("");
+
+        const backendUrl = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
+        const response = await fetch(`${backendUrl}/api/report-data?username=${encodeURIComponent(resolvedUsername)}`);
+
+        if (!response.ok) {
+          throw new Error(await response.text());
+        }
+
+        const payload = await response.json();
+
+        if (!cancelled) {
+          setReportData(payload.result);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setReportError("レポートデータの取得に失敗しました");
+          setReportData(null);
+          console.error("レポート取得失敗:", error);
+        }
+      } finally {
+        if (!cancelled) {
+          setReportLoading(false);
+        }
+      }
+    };
+
+    loadReportData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isReportPage, resolvedUsername]);
 
   const normalizeTwoDigitInput = (value) => {
     const digits = value.replace(/\D/g, "");
@@ -450,7 +667,7 @@ function App() {
         </div>
 
         <div className="dashboard-menu">
-          <button className="dashboard-menu-button" type="button">
+          <button className="dashboard-menu-button" type="button" onClick={() => handleNavigate("/report")}>
             <span className="menu-emoji" aria-hidden="true">📊</span>
             <span className="menu-text">レポート</span>
           </button>
@@ -463,6 +680,40 @@ function App() {
         <button className="dashboard-logout" type="button" onClick={handleLogout}>
           <span className="dashboard-logout-text">ログアウト</span>
         </button>
+      </div>
+    );
+  }
+
+  if (isReportPage) {
+    if (isLoggingOut) {
+      return null;
+    }
+
+    if (!protectedPageReady) {
+      return null;
+    }
+
+    const reportByTask = reportData?.tasks || {};
+
+    return (
+      <div className="app-container task-page-container report-page-container">
+        <div className="report-page-header" />
+
+        <div className="task-frame report-frame" aria-label="レポート表示エリア">
+          <div className="report-frame-body">
+            <div className="report-chart-panel">
+              <ReportRadarChart reportByTask={reportByTask} />
+            </div>
+          </div>
+
+          {reportLoading && <div className="report-loading-overlay"><p className="task-frame-label task-start-prompt report-loading-text">レーダーチャートを読み込み中...</p></div>}
+
+          {!reportLoading && reportError && <div className="report-loading-overlay"><p className="task-frame-label report-frame-error">レポートの読み込みに失敗しました</p></div>}
+        </div>
+
+        <div className="report-actions">
+          <button className="dashboard-menu-button task-back-button" type="button" onClick={() => handleNavigate("/dashboard")}>戻る</button>
+        </div>
       </div>
     );
   }

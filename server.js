@@ -3,7 +3,7 @@ const cors = require('cors');
 const bodyParser = require('body-parser');
 require('dotenv').config();
 
-const { registerUserToSheets, saveTaskResultToSheets } = require('./sheets/sheetsClient');
+const { registerUserToSheets, saveTaskResultToSheets, getReportDataFromSheets } = require('./sheets/sheetsClient');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -58,6 +58,22 @@ app.post('/api/task-result', async (req, res) => {
   } catch (error) {
     console.error('[/api/task-result] Error:', error.message);
     res.status(500).json({ error: error.message || 'Failed to save task result to sheets' });
+  }
+});
+
+app.get('/api/report-data', async (req, res) => {
+  const { username } = req.query;
+
+  if (!username || !String(username).trim()) {
+    return res.status(400).json({ error: 'username is required' });
+  }
+
+  try {
+    const result = await getReportDataFromSheets(String(username).trim());
+    res.json({ success: true, result });
+  } catch (error) {
+    console.error('[/api/report-data] Error:', error.message);
+    res.status(500).json({ error: error.message || 'Failed to load report data' });
   }
 });
 

@@ -62,4 +62,23 @@ async function saveTaskResultToSheets({ username, taskType, metrics }) {
   return result;
 }
 
-module.exports = { registerUserToSheets, saveTaskResultToSheets };
+async function getReportDataFromSheets(username) {
+  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbyCCRLh4IVaRFzwW6CeLpOZOteOMv1yzydXY41uOkLhLp-i9iXOpwhmU11C76YxHP9KFQ/exec';
+
+  const url = new URL(appsScriptUrl);
+  url.searchParams.set('action', 'reportData');
+  url.searchParams.set('username', username);
+
+  const response = await fetch(url.toString(), {
+    method: 'GET'
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`Failed to load report data: ${response.statusText} - ${text}`);
+  }
+
+  return response.json();
+}
+
+module.exports = { registerUserToSheets, saveTaskResultToSheets, getReportDataFromSheets };

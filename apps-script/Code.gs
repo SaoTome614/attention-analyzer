@@ -13,6 +13,21 @@ function doPost(e) {
   }
 }
 
+function doGet(e) {
+  try {
+    const data = (e && e.parameter) || {};
+    const action = String(data.action || "").trim();
+
+    if (action === "reportData") {
+      return handleReportData(data);
+    }
+
+    return jsonResponse({ success: true });
+  } catch (err) {
+    return jsonResponse({ error: err.message || String(err) });
+  }
+}
+
 function handleRegisterUser(data) {
   const username = String(data.username || "").trim();
   const birthday = String(data.birthday || "").trim();
@@ -120,6 +135,133 @@ function handleSaveTaskResult(data) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function handleReportData(data) {
+  const username = String(data.username || "").trim();
+  if (!username) return jsonResponse({ error: "username is required" });
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const taskConfigs = [
+    { taskType: "reaction_speed", sheetName: "reaction_speed", representativeRowOffset: 1, step: 2 },
+    { taskType: "inhibitory_control", sheetName: "inhibitory_control", representativeRowOffset: 2, step: 3 },
+    { taskType: "sustained_attention", sheetName: "sustained_attention", representativeRowOffset: 2, step: 3 },
+    { taskType: "multi_task", sheetName: "multi_task", representativeRowOffset: 2, step: 3 }
+  ];
+
+  const tasks = {};
+  for (const config of taskConfigs) {
+    const sheet = ss.getSheetByName(config.sheetName);
+    tasks[config.taskType] = buildReportTaskData(sheet, username, config);
+  }
+
+  return jsonResponse({
+    success: true,
+    username,
+    tasks
+  });
+}
+
+function buildReportTaskData(sheet, username, config) {
+  if (!sheet) {
+    return {
+      userAverage: "",
+      populationMean: "",
+      populationStdDev: "",
+      deviationScore: "",
+      sampleCount: 0
+    };
+  }
+
+  const lastColumn = sheet.getLastColumn();
+  const valueWidth = Math.max(lastColumn - 1, 0);
+  const userRow = findUserRowForReport(sheet, username, config.step);
+
+  const userAverage = userRow > 0
+    ? averageNumericRow(sheet, userRow + config.representativeRowOffset, valueWidth)
+    : "";
+
+  const userAverages = [];
+  const lastRow = Math.max(sheet.getLastRow(), 2);
+  for (let row = 2; row <= lastRow; row += config.step) {
+    const currentUsername = String(sheet.getRange(row, 1).getValue() || "").trim();
+    if (!currentUsername) {
+      continue;
+    }
+
+    const averageValue = averageNumericRow(sheet, row + config.representativeRowOffset, valueWidth);
+    if (averageValue !== "") {
+      userAverages.push(averageValue);
+    }
+  }
+
+  const populationMean = userAverages.length ? averageList(userAverages) : "";
+  const populationStdDev = userAverages.length > 1 ? standardDeviation(userAverages, populationMean) : 0;
+  const deviationScore = userAverage === "" || populationMean === ""
+    ? ""
+    : round1(populationStdDev === 0 ? 50 : 50 + (10 * (userAverage - populationMean) / populationStdDev));
+
+  return {
+    userAverage: userAverage === "" ? "" : round1(userAverage),
+    populationMean: populationMean === "" ? "" : round1(populationMean),
+    populationStdDev: round1(populationStdDev),
+    deviationScore,
+    sampleCount: userAverages.length
+  };
+}
+
+function findUserRowForReport(sheet, username, step) {
+  let row = 2;
+  const lastRow = Math.max(sheet.getLastRow(), 2);
+
+  while (row <= lastRow) {
+    if (String(sheet.getRange(row, 1).getValue() || "").trim() === username) {
+      return row;
+    }
+
+    row += step;
+  }
+
+  return -1;
+}
+
+function averageNumericRow(sheet, row, width) {
+  if (width <= 0 || row < 1 || row > sheet.getMaxRows()) {
+    return "";
+  }
+
+  const values = sheet.getRange(row, 2, 1, width).getValues()[0];
+  const numbers = values
+    .map(toNumber)
+    .filter((value) => value !== "" && isFinite(value));
+
+  if (!numbers.length) {
+    return "";
+  }
+
+  return averageList(numbers);
+}
+
+function averageList(values) {
+  if (!values.length) {
+    return "";
+  }
+
+  const total = values.reduce((sum, value) => sum + value, 0);
+  return total / values.length;
+}
+
+function standardDeviation(values, mean) {
+  if (!values.length) {
+    return 0;
+  }
+
+  const variance = values.reduce((sum, value) => {
+    const delta = value - mean;
+    return sum + (delta * delta);
+  }, 0) / values.length;
+
+  return Math.sqrt(variance);
 }
 
 function findNextRowSequential(sheet, startRow) {
