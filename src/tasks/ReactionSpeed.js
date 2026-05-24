@@ -360,7 +360,8 @@ function ReactionSpeed({ currentTask, onBack }) {
     saveSentRef.current = true;
 
     void saveTaskResult("reaction_speed", {
-      averageReactionMs: averageMs
+      averageReactionMs: averageMs,
+      representativeValue: -averageMs
     }).then((result) => {
       console.log("[ReactionSpeed] Save success:", result);
     }).catch((error) => {

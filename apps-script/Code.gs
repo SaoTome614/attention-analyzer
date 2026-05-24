@@ -73,12 +73,10 @@ function handleSaveTaskResult(data) {
       const sheet = ss.getSheetByName("reaction_speed");
       const row = getOrCreateUserRowSequential(sheet, username, 2);
       const col = findNextAttemptCol(sheet, row, 2);
-      // 保存: 上段に直接測定した平均反応時間を、
-      // その下の行に代表評価値（reactionTimeToScore）を保存する
       const avg = toNumber(metrics.averageReactionMs);
+      const representativeValue = getRepresentativeValue(taskType, metrics);
       sheet.getRange(row, col).setValue(avg);
-      const score = reactionTimeToScore(avg);
-      sheet.getRange(row + 1, col).setValue(round1(score));
+      sheet.getRange(row + 1, col).setValue(representativeValue);
       return jsonResponse({ success: true, taskType, row, col });
     }
 
@@ -89,14 +87,7 @@ function handleSaveTaskResult(data) {
 
       sheet.getRange(row, col).setValue(toNumber(metrics.averageReactionMs));
       sheet.getRange(row + 1, col).setValue(toNumber(metrics.redIgnoreRate));
-      var compositeProvided = normalizeBlank(metrics.compositeScore);
-      var composite;
-      if (compositeProvided === "") {
-        composite = buildInhibitoryComposite(toNumber(metrics.averageReactionMs), toNumber(metrics.redIgnoreRate));
-      } else {
-        composite = toNumber(metrics.compositeScore);
-      }
-      sheet.getRange(row + 2, col).setValue(composite);
+      sheet.getRange(row + 2, col).setValue(getRepresentativeValue(taskType, metrics));
 
       return jsonResponse({ success: true, taskType, row, col });
     }
@@ -108,14 +99,7 @@ function handleSaveTaskResult(data) {
 
       sheet.getRange(row, col).setValue(toNumber(metrics.averageReactionMs));
       sheet.getRange(row + 1, col).setValue(toNumber(metrics.accuracyRate));
-      var compositeProvided = normalizeBlank(metrics.compositeScore);
-      var composite;
-      if (compositeProvided === "") {
-        composite = buildSustainedComposite(toNumber(metrics.averageReactionMs), toNumber(metrics.accuracyRate));
-      } else {
-        composite = toNumber(metrics.compositeScore);
-      }
-      sheet.getRange(row + 2, col).setValue(composite);
+      sheet.getRange(row + 2, col).setValue(getRepresentativeValue(taskType, metrics));
 
       return jsonResponse({ success: true, taskType, row, col });
     }
@@ -127,14 +111,7 @@ function handleSaveTaskResult(data) {
 
       sheet.getRange(row, col).setValue(toNumber(metrics.clickScore));
       sheet.getRange(row + 1, col).setValue(toNumber(metrics.pushScore));
-      var compositeProvided = normalizeBlank(metrics.compositeScore);
-      var composite;
-      if (compositeProvided === "") {
-        composite = buildMultiTaskComposite(toNumber(metrics.clickScore), toNumber(metrics.pushScore));
-      } else {
-        composite = toNumber(metrics.compositeScore);
-      }
-      sheet.getRange(row + 2, col).setValue(composite);
+      sheet.getRange(row + 2, col).setValue(getRepresentativeValue(taskType, metrics));
 
       return jsonResponse({ success: true, taskType, row, col });
     }
@@ -246,6 +223,32 @@ function clamp(v, min, max) {
 
 function round1(v) {
   return Math.round(v * 10) / 10;
+}
+
+function getRepresentativeValue(taskType, metrics) {
+  const provided = metrics && metrics.representativeValue;
+  const providedNumber = toNumber(provided);
+  if (provided !== undefined && provided !== null && provided !== "" && providedNumber !== "") {
+    return providedNumber;
+  }
+
+  if (taskType === "reaction_speed") {
+    return -toNumber(metrics.averageReactionMs);
+  }
+
+  if (taskType === "inhibitory_control") {
+    return ((-toNumber(metrics.averageReactionMs)) + toNumber(metrics.redIgnoreRate)) / 2;
+  }
+
+  if (taskType === "sustained_attention") {
+    return ((-toNumber(metrics.averageReactionMs)) + toNumber(metrics.accuracyRate)) / 2;
+  }
+
+  if (taskType === "multi_task") {
+    return (toNumber(metrics.clickScore) + toNumber(metrics.pushScore)) / 2;
+  }
+
+  return "";
 }
 
 function reactionTimeToScore(ms) {

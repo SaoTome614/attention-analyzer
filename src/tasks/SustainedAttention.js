@@ -395,7 +395,7 @@ function SustainedAttention({ currentTask, onBack }) {
     void saveTaskResult("sustained_attention", {
       averageReactionMs,
       accuracyRate: Math.round(accuracyRate * 10) / 10,
-      compositeScore: ""
+      representativeValue: (-averageReactionMs + accuracyRate) / 2
     }).then((result) => {
       console.log("[SustainedAttention] Save success:", result);
     }).catch((error) => {

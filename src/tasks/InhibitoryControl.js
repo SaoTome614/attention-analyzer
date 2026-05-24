@@ -360,7 +360,7 @@ function InhibitoryControl({ currentTask, onBack }) {
     void saveTaskResult("inhibitory_control", {
       averageReactionMs: averageGreenReactionMs,
       redIgnoreRate: Math.round(redIgnoreRate * 10) / 10,
-      compositeScore: ""
+      representativeValue: (-averageGreenReactionMs + redIgnoreRate) / 2
     }).then((result) => {
       console.log("[InhibitoryControl] Save success:", result);
     }).catch((error) => {

@@ -561,7 +561,7 @@ function MultiTask({ currentTask, onBack }) {
     void saveTaskResult("multi_task", {
       clickScore: Math.round(circleClickPrecisionRate * 10) / 10,
       pushScore: Math.round(spacebarAccuracyRate * 10) / 10,
-      compositeScore: ""
+      representativeValue: (circleClickPrecisionRate + spacebarAccuracyRate) / 2
     }).then((result) => {
       console.log("[MultiTask] Save success:", result);
     }).catch((error) => {
