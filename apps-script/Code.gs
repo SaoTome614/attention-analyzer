@@ -37,7 +37,7 @@ function handleRegisterUser(data) {
   }
 
   const reactionSheet = ss.getSheetByName("reaction_speed");
-  const reactionRow = findNextRowSequential(reactionSheet, 2);
+  const reactionRow = findNextRowWithGap(reactionSheet, 2, 2);
   reactionSheet.getRange(reactionRow, 1).setValue(username);
 
   const gapSheets = ["inhibitory_control", "sustained_attention", "multi_task"];
@@ -71,7 +71,7 @@ function handleSaveTaskResult(data) {
 
     if (taskType === "reaction_speed") {
       const sheet = ss.getSheetByName("reaction_speed");
-      const row = getOrCreateUserRowSequential(sheet, username, 2);
+      const row = getOrCreateUserRowWithGap(sheet, username, 2, 2);
       const col = findNextAttemptCol(sheet, row, 2);
       const avg = toNumber(metrics.averageReactionMs);
       const representativeValue = getRepresentativeValue(taskType, metrics);
