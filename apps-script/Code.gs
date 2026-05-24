@@ -73,7 +73,12 @@ function handleSaveTaskResult(data) {
       const sheet = ss.getSheetByName("reaction_speed");
       const row = getOrCreateUserRowSequential(sheet, username, 2);
       const col = findNextAttemptCol(sheet, row, 2);
-      sheet.getRange(row, col).setValue(toNumber(metrics.averageReactionMs));
+      // 保存: 上段に直接測定した平均反応時間を、
+      // その下の行に代表評価値（reactionTimeToScore）を保存する
+      const avg = toNumber(metrics.averageReactionMs);
+      sheet.getRange(row, col).setValue(avg);
+      const score = reactionTimeToScore(avg);
+      sheet.getRange(row + 1, col).setValue(round1(score));
       return jsonResponse({ success: true, taskType, row, col });
     }
 

@@ -1,6 +1,6 @@
 // ユーザー登録時にスプレッドシートに記録（Apps Script 経由）
 async function registerUserToSheets(username, birthday, gender, handedness, uid) {
-  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbxqFElpfFs5wjQ955degpOaJlcD0JvAi1KOxFU2TMg0NjIG__uu2T7Y8eE-kcmzwQPv/exec';
+  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbyCCRLh4IVaRFzwW6CeLpOZOteOMv1yzydXY41uOkLhLp-i9iXOpwhmU11C76YxHP9KFQ/exec';
   
   console.log('📤 Sending request to Apps Script:', appsScriptUrl);
   
@@ -32,7 +32,7 @@ async function registerUserToSheets(username, birthday, gender, handedness, uid)
 }
 
 async function saveTaskResultToSheets({ username, taskType, metrics }) {
-  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbxqFElpfFs5wjQ955degpOaJlcD0JvAi1KOxFU2TMg0NjIG__uu2T7Y8eE-kcmzwQPv/exec';
+  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbyCCRLh4IVaRFzwW6CeLpOZOteOMv1yzydXY41uOkLhLp-i9iXOpwhmU11C76YxHP9KFQ/exec';
 
   console.log('[sheetsClient] Posting to Apps Script:', { appsScriptUrl, username, taskType, metrics });
 
