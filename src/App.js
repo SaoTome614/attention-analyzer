@@ -94,7 +94,7 @@ function ReportRadarChart({ reportByTask }) {
 
     let rafId = null;
     const startTime = performance.now();
-    const duration = 400;
+    const duration = 1000;
 
     const animate = (now) => {
       const t = Math.max(0, Math.min(1, (now - startTime) / duration));
@@ -174,7 +174,7 @@ function ReportRadarChart({ reportByTask }) {
           return (
             <g key="loading">
               <rect x={rx} y={ry} width={loadW} height={loadH} fill="#ffffff" stroke="#ffffff" strokeWidth="1.2" />
-              <text x={center} y={center + 1} className="report-data-value" textAnchor="middle" dominantBaseline="middle">{loadingText}</text>
+              <text x={center} y={center + 1.5} className="report-data-value" textAnchor="middle" dominantBaseline="middle">{loadingText}</text>
             </g>
           );
         })()
