@@ -318,7 +318,7 @@
   height: var(--report-frame-height);
   background: linear-gradient(180deg, #f3f6f8 0%, #eef4fb 48%, #f7fafc 100%);
   border: none;
-  border-radius: 14px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -335,22 +335,26 @@
   width: 100%;
   height: 100%;
   display: flex;
-  align-items: center;
-  gap: 26px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 18px;
+  padding-left: clamp(20px, 5vw, 60px);
+  box-sizing: border-box;
   margin-bottom: 0;
 }
 
 .report-loading-overlay {
-  position: absolute;
-  inset: 0;
-  display: block;
+  position: static;
+  inset: auto;
+  width: 100%;
+  display: flex;
+  justify-content: center;
   pointer-events: none;
 }
 
 .report-loading-overlay .task-frame-label {
-  position: absolute;
-  right: 18px;
-  bottom: 44px;
+  position: static;
   background: transparent;
   padding: 0;
   border-radius: 0;
@@ -358,7 +362,7 @@
   margin: 0;
   font-size: 14px;
   color: rgba(47, 58, 85, 0.72);
-  text-align: right;
+  text-align: center;
   width: auto;
   white-space: nowrap;
 }
@@ -997,10 +1001,10 @@
 }
 
 .report-chart-panel {
-  flex: 0 0 56%;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .report-detail-panel {
@@ -1099,6 +1103,24 @@
   font-size: 14px;
 }
 
+/* 微調整: 抑制制御を左に4px、マルチタスクを上に2px */
+.report-chart [data-axis="inhibitory_control"] .report-axis-name {
+  transform: translateX(-6px);
+}
+
+.report-chart [data-axis="multi_task"] .report-axis-name {
+  transform: translateY(-2px);
+}
+
+/* 和名と英名の両方を微調整 */
+.report-chart [data-axis="inhibitory_control"] .report-axis-subtitle {
+  transform: translateX(-6px);
+}
+
+.report-chart [data-axis="multi_task"] .report-axis-subtitle {
+  transform: translateY(-2px);
+}
+
 .report-grid polygon {
   fill: none;
   stroke: rgba(60, 118, 235, 0.42);
@@ -1110,12 +1132,23 @@
   stroke-width: 1.55;
 }
 
+.report-data-fill {
+  fill: rgba(74, 195, 164, 0.28);
+  stroke: none;
+}
+
 .report-data-outline {
   fill: none;
-  stroke: #396fe6;
+  stroke: rgba(52, 166, 142, 0.95);
   stroke-width: 2.6;
   stroke-linejoin: round;
   stroke-linecap: round;
+}
+
+.report-data-value {
+  font-size: 12px;
+  font-weight: 700;
+  fill: rgba(52, 166, 142, 0.95);
 }
 
 .report-axis-label {
@@ -1132,8 +1165,8 @@
 .report-frame .report-loading-text,
 .report-frame .report-frame-error,
 .report-frame .task-frame-label {
-  margin-top: auto;
-  margin-bottom: auto;
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .report-actions {
@@ -1153,7 +1186,7 @@
   width: var(--report-frame-width) !important;
   height: var(--report-frame-height) !important;
   background: linear-gradient(180deg, #fbfbfd 0%, #f2f8ff 48%, #ffffff 100%) !important;
-  border-radius: 14px !important;
+  border-radius: 0 !important;
   box-shadow: 0 12px 36px rgba(31, 67, 125, 0.08) !important;
   left: 50% !important;
   top: 50% !important;
@@ -1184,11 +1217,13 @@
   .report-frame-body {
     flex-direction: column;
     gap: 16px;
+    padding-left: 18px;
   }
 
   .report-chart-panel {
     flex-basis: auto;
     width: 100%;
+    justify-content: flex-start;
   }
 
   .report-detail-panel {

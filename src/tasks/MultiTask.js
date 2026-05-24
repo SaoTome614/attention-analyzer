@@ -43,7 +43,6 @@ function createRandomCirclePositionWithConstraints(containerRect, diameterPx, sp
   const fallbackXpx = containerRect.width / 2;
   const fallbackYpx = Math.max(minYpx, Math.min(containerRect.height / 2, maxYpx));
 
-  // If no previous position or constraint not needed, generate random position
   if (!previousPosition || minimumDistancePx <= 0) {
     const randomXpx = maxXpx > minXpx ? minXpx + Math.random() * (maxXpx - minXpx) : fallbackXpx;
     const randomYpx = maxYpx > minYpx ? minYpx + Math.random() * (maxYpx - minYpx) : fallbackYpx;
@@ -53,24 +52,19 @@ function createRandomCirclePositionWithConstraints(containerRect, diameterPx, sp
     };
   }
 
-  // Previous circle center position
   const prevCenterXpx = (previousPosition.x / 100) * containerRect.width + diameterPx / 2;
   const prevCenterYpx = (previousPosition.y / 100) * containerRect.height + diameterPx / 2;
 
-  // Generate random position
   const randomXpx = maxXpx > minXpx ? minXpx + Math.random() * (maxXpx - minXpx) : fallbackXpx;
   const randomYpx = maxYpx > minYpx ? minYpx + Math.random() * (maxYpx - minYpx) : fallbackYpx;
 
-  // New circle center position
   const newCenterXpx = randomXpx + diameterPx / 2;
   const newCenterYpx = randomYpx + diameterPx / 2;
 
-  // Calculate center-to-center distance
   const dx = newCenterXpx - prevCenterXpx;
   const dy = newCenterYpx - prevCenterYpx;
   const distance = Math.hypot(dx, dy);
 
-  // If constraint is satisfied, return the random position
   if (distance >= minimumDistancePx) {
     return {
       x: (randomXpx / containerRect.width) * 100,
@@ -78,17 +72,14 @@ function createRandomCirclePositionWithConstraints(containerRect, diameterPx, sp
     };
   }
 
-  // If constraint is NOT satisfied, scale the vector to ensure minimum distance
   if (distance > 0) {
     const scale = minimumDistancePx / distance;
     const adjustedCenterXpx = prevCenterXpx + dx * scale;
     const adjustedCenterYpx = prevCenterYpx + dy * scale;
 
-    // Convert from center back to top-left corner
     let adjustedXpx = adjustedCenterXpx - diameterPx / 2;
     let adjustedYpx = adjustedCenterYpx - diameterPx / 2;
 
-    // Clamp to container bounds
     adjustedXpx = Math.max(minXpx, Math.min(adjustedXpx, maxXpx));
     adjustedYpx = Math.max(minYpx, Math.min(adjustedYpx, maxYpx));
 

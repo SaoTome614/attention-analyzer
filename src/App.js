@@ -1,87 +1,63 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import "./App.css";
 import { auth, db } from "./firebase";
-import {
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signOut,
-  updateProfile,
-  reload
-} from "firebase/auth";
-import {
-  doc,
-  getDoc,
-  serverTimestamp,
-  setDoc,
-} from "firebase/firestore";
+import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, reload, signOut } from "firebase/auth";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+
 import ReactionSpeed from "./tasks/ReactionSpeed";
 import InhibitoryControl from "./tasks/InhibitoryControl";
 import SustainedAttention from "./tasks/SustainedAttention";
 import MultiTask from "./tasks/MultiTask";
 
 const REPORT_TASKS = [
-  {
-    key: "reaction_speed",
-    emoji: "⚡",
-    label: "反応速度"
-  },
-  {
-    key: "inhibitory_control",
-    emoji: "🛑",
-    label: "抑制制御"
-  },
-  {
-    key: "multi_task",
-    emoji: "🔀",
-    label: "マルチタスク"
-  },
-  {
-    key: "sustained_attention",
-    emoji: "⏳",
-    label: "持続性注意"
-  }
+  { key: "reaction_speed", label: "反応速度", emoji: "⚡" },
+  { key: "inhibitory_control", label: "抑制制御", emoji: "🛑" },
+  { key: "multi_task", label: "マルチタスク", emoji: "🔀" },
+  { key: "sustained_attention", label: "持続性注意", emoji: "⏳" }
 ];
 
 function clampScore(value) {
-  if (!Number.isFinite(value)) {
-    return 0;
-  }
-
-  return Math.min(100, Math.max(0, value));
+  const n = Number(value) || 0;
+  return Math.max(0, Math.min(100, Math.round(n * 10) / 10));
 }
-
+const RADAR_SIZE = 420;
+const RADAR_CENTER = RADAR_SIZE / 2;
+const RADAR_OUTER_RADIUS = 138;
+const AXIS_CARD_WIDTH = 140;
+const AXIS_CARD_HEIGHT = 74;
 function ReportRadarChart({ reportByTask }) {
-  const size = 420;
-  const center = size / 2;
-  const outerRadius = 138;
+  const size = RADAR_SIZE;
+  const center = RADAR_CENTER;
+  const outerRadius = RADAR_OUTER_RADIUS;
   const ringSteps = [0.25, 0.5, 0.75, 1];
-  const labelDistance = outerRadius + 20; // さらに少し寄せる
-  const axisCardWidth = 140;
-  const axisCardHeight = 74;
+  const axisCardWidth = AXIS_CARD_WIDTH;
+  const axisCardHeight = AXIS_CARD_HEIGHT;
 
-  const baseAxes = [
+  const axisConfig = useMemo(() => [
     { key: "reaction_speed", angle: -90 },
     { key: "inhibitory_control", angle: 0 },
     { key: "multi_task", angle: 90 },
     { key: "sustained_attention", angle: 180 }
-  ];
+  ].map((a) => {
+    let cardX = RADAR_CENTER - (AXIS_CARD_WIDTH / 2);
+    let cardY = RADAR_CENTER - (AXIS_CARD_HEIGHT / 2);
 
-  const axisConfig = baseAxes.map((a) => {
-    const radians = (a.angle * Math.PI) / 180;
-    const cardCenterX = center + Math.cos(radians) * labelDistance;
-    const cardCenterY = center + Math.sin(radians) * labelDistance;
+    if (a.key === "reaction_speed") {
+      cardY = RADAR_CENTER - RADAR_OUTER_RADIUS - AXIS_CARD_HEIGHT;
+    } else if (a.key === "inhibitory_control") {
+      cardX = RADAR_CENTER + RADAR_OUTER_RADIUS;
+    } else if (a.key === "multi_task") {
+      cardY = RADAR_CENTER + RADAR_OUTER_RADIUS;
+    } else if (a.key === "sustained_attention") {
+      cardX = RADAR_CENTER - RADAR_OUTER_RADIUS - AXIS_CARD_WIDTH;
+    }
 
-    return {
-      key: a.key,
-      angle: a.angle,
-      cardX: cardCenterX - (axisCardWidth / 2),
-      cardY: cardCenterY - (axisCardHeight / 2)
-    };
-  });
+    return { key: a.key, angle: a.angle, cardX, cardY };
+  }), []);
 
   const points = axisConfig.map((axis) => {
-    const score = clampScore(reportByTask[axis.key]?.deviationScore ?? 0) / 100;
+    const rawValue = clampScore(reportByTask[axis.key]?.deviationScore ?? 0);
+    const score = rawValue / 100;
     const radians = (axis.angle * Math.PI) / 180;
     const radius = outerRadius * score;
     const axisLabel = REPORT_TASKS.find((task) => task.key === axis.key) || {};
@@ -98,54 +74,50 @@ function ReportRadarChart({ reportByTask }) {
       }[axis.key],
       score,
       x: center + Math.cos(radians) * radius,
-      y: center + Math.sin(radians) * radius
+      y: center + Math.sin(radians) * radius,
+      value: rawValue
     };
   });
 
-  // animation: manage animated scores so grid/labels show always
-  const targetScores = axisConfig.map((axis) => clampScore(reportByTask[axis.key]?.deviationScore ?? 0) / 100);
+  const targetScores = useMemo(() => axisConfig.map((axis) => clampScore(reportByTask[axis.key]?.deviationScore ?? 0) / 100), [axisConfig, reportByTask]);
   const [animatedScores, setAnimatedScores] = useState(targetScores.map(() => 0));
+  const [showValues, setShowValues] = useState(false);
 
   useEffect(() => {
-    // detect if there's any real data (non-zero or defined)
     const hasData = axisConfig.some((axis) => typeof reportByTask[axis.key]?.deviationScore === 'number');
 
     if (!hasData) {
-      // keep zeros
       setAnimatedScores(targetScores.map(() => 0));
+      setShowValues(false);
       return undefined;
     }
 
     let rafId = null;
     const startTime = performance.now();
-    const duration = 800;
+    const duration = 400;
 
     const animate = (now) => {
       const t = Math.max(0, Math.min(1, (now - startTime) / duration));
       const eased = 1 - (1 - t) * (1 - t);
       const newScores = targetScores.map((target) => target * eased);
-
       setAnimatedScores(newScores);
-
       if (t < 1) {
         rafId = requestAnimationFrame(animate);
+      } else {
+        setShowValues(true);
       }
     };
 
     rafId = requestAnimationFrame(animate);
-
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reportByTask]);
+    return () => { if (rafId) cancelAnimationFrame(rafId); };
+  }, [axisConfig, targetScores, reportByTask]);
 
   const polygonPoints = axisConfig.map((axis, i) => {
     const radians = (axis.angle * Math.PI) / 180;
     const radius = outerRadius * (animatedScores[i] ?? 0);
-    const x = center + Math.cos(radians) * radius;
-    const y = center + Math.sin(radians) * radius;
-    return `${x},${y}`;
+    const vx = center + Math.cos(radians) * radius;
+    const vy = center + Math.sin(radians) * radius;
+    return `${vx},${vy}`;
   }).join(" ");
 
   const getDiamondPoints = (radius) => [
@@ -154,6 +126,10 @@ function ReportRadarChart({ reportByTask }) {
     `${center},${center + radius}`,
     `${center - radius},${center}`
   ].join(" ");
+
+  const valueBoxW = 36;
+  const valueBoxH = 18;
+  const hasDataNow = axisConfig.some((axis) => typeof reportByTask[axis.key]?.deviationScore === 'number');
 
   return (
     <svg className="report-chart" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="4課題の偏差値レーダーチャート">
@@ -165,12 +141,13 @@ function ReportRadarChart({ reportByTask }) {
         <line x1={center - outerRadius} y1={center} x2={center + outerRadius} y2={center} />
       </g>
 
+      <polygon className="report-data-fill" points={polygonPoints} />
       <polygon className="report-data-outline" points={polygonPoints} />
 
       {points.map((point) => (
         <foreignObject
           key={`${point.key}-label`}
-            data-axis={point.key}
+          data-axis={point.key}
           x={point.cardX}
           y={point.cardY}
           width={axisCardWidth}
@@ -184,9 +161,75 @@ function ReportRadarChart({ reportByTask }) {
           </div>
         </foreignObject>
       ))}
+
+      {!hasDataNow && (
+        (() => {
+          const loadingText = "レーダーチャートを読み込み中...";
+          const approxCharWidth = 10;
+          const padding = 40;
+          const loadW = Math.max(valueBoxW + 48, loadingText.length * approxCharWidth + padding);
+          const loadH = valueBoxH + 6;
+          const rx = center - loadW / 2;
+          const ry = center - loadH / 2;
+          return (
+            <g key="loading">
+              <rect x={rx} y={ry} width={loadW} height={loadH} fill="#ffffff" stroke="#ffffff" strokeWidth="1.2" />
+              <text x={center} y={center + 1} className="report-data-value" textAnchor="middle" dominantBaseline="middle">{loadingText}</text>
+            </g>
+          );
+        })()
+      )}
+
+      {axisConfig.map((axis, i) => {
+        const radians = (axis.angle * Math.PI) / 180;
+        const radius = outerRadius * (animatedScores[i] ?? 0);
+        const vx = center + Math.cos(radians) * radius;
+        const vy = center + Math.sin(radians) * radius;
+
+        const raw = clampScore(reportByTask[axis.key]?.deviationScore ?? 0).toFixed(1);
+        const boxW = 36;
+        const boxH = 18;
+
+        let rectX = vx - boxW / 2;
+        let rectY = vy - boxH / 2;
+
+        if (axis.angle === -90) {
+          rectX = vx - boxW / 2; rectY = vy - boxH;
+        } else if (axis.angle === 90) {
+          rectX = vx - boxW / 2; rectY = vy;
+        } else if (axis.angle === 0) {
+          rectX = vx; rectY = vy - boxH / 2;
+        } else if (axis.angle === 180 || axis.angle === -180) {
+          rectX = vx - boxW; rectY = vy - boxH / 2;
+        }
+        const offsetDistance = 2;
+        const dx = vx - center;
+        const dy = vy - center;
+        const dist = Math.hypot(dx, dy) || 1;
+        const ox = (dx / dist) * offsetDistance;
+        const oy = (dy / dist) * offsetDistance;
+        rectX += ox;
+        rectY += oy;
+
+        const textX = rectX + boxW / 2;
+        const textY = rectY + boxH / 2;
+
+        return (
+          <g key={`value-${axis.key}`}>
+            {showValues && (
+              <>
+                <rect x={rectX} y={rectY} width={boxW} height={boxH} fill="#ffffff" fillOpacity="1" stroke="#ffffff" strokeOpacity="1" strokeWidth="1.2" />
+                <text x={textX} y={textY + 1} className="report-data-value" textAnchor="middle" dominantBaseline="middle">{raw}</text>
+              </>
+            )}
+          </g>
+        );
+      })}
+
     </svg>
   );
 }
+ 
 
 function App() {
   const pathname = window.location.pathname;
@@ -215,8 +258,8 @@ function App() {
       emoji: "🔀"
     }
   };
-  const currentTask = taskPages[pathname];
-  const isTaskPage = Boolean(currentTask);
+  const isTaskPage = pathname.startsWith("/tasks");
+  const currentTask = taskPages[pathname] || {};
   const isProtectedPage = isDashboardPage || isTaskPage || isReportPage;
   const currentYear = new Date().getFullYear();
   const minBirthYear = currentYear - 100;
@@ -482,14 +525,11 @@ function App() {
       await updateProfile(user, { displayName: username.trim() });
       await reload(user);
 
-      // show success message briefly so user sees it before redirect
       setSignupMessage("アカウントを作成しました");
-      // wait a moment to ensure the message renders
       await new Promise((resolve) => setTimeout(resolve, 800));
 
       const birthday = `${birthYear}/${birthMonth}/${birthDay}`;
 
-      // スプレッドシートへの記録を先に実行し、Firestore の遅延で止まらないようにする
       try {
         const backendUrl = process.env.REACT_APP_BACKEND_URL || 'http://localhost:5000';
         const response = await fetch(`${backendUrl}/api/register-user`, {
@@ -704,11 +744,13 @@ function App() {
             <div className="report-chart-panel">
               <ReportRadarChart reportByTask={reportByTask} />
             </div>
+
+            {!reportLoading && reportError && (
+              <div className="report-loading-overlay">
+                <p className="task-frame-label report-frame-error">レポートの読み込みに失敗しました</p>
+              </div>
+            )}
           </div>
-
-          {reportLoading && <div className="report-loading-overlay"><p className="task-frame-label task-start-prompt report-loading-text">レーダーチャートを読み込み中...</p></div>}
-
-          {!reportLoading && reportError && <div className="report-loading-overlay"><p className="task-frame-label report-frame-error">レポートの読み込みに失敗しました</p></div>}
         </div>
 
         <div className="report-actions">

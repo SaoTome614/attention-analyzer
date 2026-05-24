@@ -22,7 +22,6 @@ function createRounds() {
   let previousWasTarget = false;
 
   for (let i = 0; i < TOTAL_ROUNDS; i++) {
-    // If previous round was a target, force this round to be non-target
     const isTarget = previousWasTarget ? false : (Math.random() < 0.35);
     let letter;
 
@@ -156,10 +155,9 @@ function SustainedAttention({ currentTask, onBack }) {
 
       if (nextIndex >= TOTAL_ROUNDS) {
         if (isPractice) {
-          // loop back to start in practice mode
-          roundIndexRef.current = 0;
+              roundIndexRef.current = 0;
 
-          const nextRoundLoop = roundsRef.current[0];
+              const nextRoundLoop = roundsRef.current[0];
           respondedRef.current = false;
           awaitingResponseRef.current = true;
           setCurrentLetter(nextRoundLoop.letter);

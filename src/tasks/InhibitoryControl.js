@@ -243,7 +243,6 @@ function InhibitoryControl({ currentTask, onBack }) {
     setAnimatedAverageGreenReactionMs(0);
     setMeterSlots(Array(TOTAL_ROUNDS).fill("empty"));
 
-    // clear refs
     roundsRef.current = [];
     roundIndexRef.current = -1;
     greenStartTimeRef.current = null;
