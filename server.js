@@ -7,6 +7,13 @@ const { registerUserToSheets, saveTaskResultToSheets, getReportDataFromSheets } 
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const DEBUG_API_LOGS = process.env.DEBUG_API_LOGS === '1';
+
+function debugLog(...args) {
+  if (DEBUG_API_LOGS) {
+    console.log(...args);
+  }
+}
 
 // Middleware
 app.use(cors());
@@ -21,16 +28,16 @@ app.get('/api/health', (req, res) => {
 app.post('/api/register-user', async (req, res) => {
   const { username, birthday, gender, handedness, uid } = req.body;
 
-  console.log('📝 Register user request:', { username, birthday, gender, handedness, uid });
+  debugLog('📝 Register user request:', { username, birthday, gender, handedness, uid });
 
   if (!username || !birthday) {
     return res.status(400).json({ error: 'username and birthday are required' });
   }
 
   try {
-    console.log('🔄 Calling registerUserToSheets...');
+    debugLog('🔄 Calling registerUserToSheets...');
     const result = await registerUserToSheets(username, birthday, gender, handedness, uid);
-    console.log('✅ registerUserToSheets success:', result);
+    debugLog('✅ registerUserToSheets success:', result);
     res.json({ success: true, message: `User "${username}" registered to sheets` });
   } catch (error) {
     console.error('❌ Error registering user:', error.message);
@@ -43,7 +50,7 @@ app.post('/api/register-user', async (req, res) => {
 app.post('/api/task-result', async (req, res) => {
   const { username, taskType, metrics } = req.body;
 
-  console.log('[/api/task-result] Received:', { username, taskType, metrics });
+  debugLog('[/api/task-result] Received:', { username, taskType, metrics });
 
   if (!username || !taskType || !metrics || typeof metrics !== 'object') {
     console.error('[/api/task-result] Invalid params');
@@ -51,9 +58,9 @@ app.post('/api/task-result', async (req, res) => {
   }
 
   try {
-    console.log('[/api/task-result] Calling saveTaskResultToSheets...');
+    debugLog('[/api/task-result] Calling saveTaskResultToSheets...');
     const result = await saveTaskResultToSheets({ username, taskType, metrics });
-    console.log('[/api/task-result] Success:', result);
+    debugLog('[/api/task-result] Success:', result);
     res.json({ success: true, result });
   } catch (error) {
     console.error('[/api/task-result] Error:', error.message);
@@ -79,7 +86,7 @@ app.get('/api/report-data', async (req, res) => {
         if (t && typeof t.absoluteScore === 'number') observed.push(t.absoluteScore);
       });
       const maxObserved = observed.length ? Math.max.apply(null, observed) : 0;
-      console.log('[/api/report-data] maxObserved absoluteScore:', maxObserved);
+      debugLog('[/api/report-data] maxObserved absoluteScore:', maxObserved);
 
       if (maxObserved > 0 && maxObserved <= 1) {
         Object.keys(tasks).forEach((k) => {

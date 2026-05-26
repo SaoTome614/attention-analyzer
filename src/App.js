@@ -35,7 +35,7 @@ const RADAR_CENTER = RADAR_SIZE / 2;
 const RADAR_OUTER_RADIUS = 138;
 const AXIS_CARD_WIDTH = 140;
 const AXIS_CARD_HEIGHT = 74;
-function ReportRadarChart({ reportByTask, reportLoading, reportError }) {
+function ReportRadarChart({ reportByTask, reportData, reportLoading, reportError }) {
   const size = RADAR_SIZE;
   const center = RADAR_CENTER;
   const outerRadius = RADAR_OUTER_RADIUS;
@@ -146,6 +146,7 @@ function ReportRadarChart({ reportByTask, reportLoading, reportError }) {
     const entry = reportByTask[t.key];
     return entry && typeof entry.absoluteScore === 'number' && typeof entry.sampleCount === 'number' && entry.sampleCount > 0;
   });
+  const hasFetchedReport = reportData !== null;
 
   return (
     <svg className="report-chart" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="4課題のスコアレーダーチャート">
@@ -180,7 +181,7 @@ function ReportRadarChart({ reportByTask, reportLoading, reportError }) {
 
       {!hasDataNow && (
         (() => {
-          const loadingText = (!reportLoading && reportError) ? "読み込み失敗" : "レーダーチャートを読み込み中...";
+          const loadingText = (!reportLoading && (reportError || hasFetchedReport)) ? "読み込み失敗" : "レーダーチャートを読み込み中...";
           const approxCharWidth = 10;
           const padding = 40;
           const loadW = Math.max(valueBoxW + 48, loadingText.length * approxCharWidth + padding);
@@ -375,6 +376,7 @@ function App() {
       try {
         setReportLoading(true);
         setReportError("");
+        setReportData(null);
 
         const backendUrl = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
         const response = await fetch(`${backendUrl}/api/report-data?username=${encodeURIComponent(resolvedUsername)}`);
@@ -776,7 +778,7 @@ function App() {
         <div className="task-frame report-frame" aria-label="レポート表示エリア">
           <div className="report-frame-body">
             <div className="report-chart-panel">
-              <ReportRadarChart reportByTask={reportByTask} reportLoading={reportLoading} reportError={reportError} />
+              <ReportRadarChart reportByTask={reportByTask} reportData={reportData} reportLoading={reportLoading} reportError={reportError} />
             </div>
 
             {/* レポート読み込み失敗のページ内メッセージは表示しない。レーダーチャート内で失敗表示を出す。 */}
