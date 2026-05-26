@@ -1006,8 +1006,20 @@
   cursor: default;
 }
 
+/* General disabled appearance for dashboard menu buttons */
+.dashboard-menu-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+
 .dashboard-menu-button:hover {
   background: #7f8be3;
+}
+
+/* Prevent disabled menu buttons from changing color on hover */
+.dashboard-menu-button:disabled:hover {
+  background: none;
 }
 
 .dashboard-menu-button:focus-visible {
