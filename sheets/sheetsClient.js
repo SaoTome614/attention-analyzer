@@ -1,6 +1,6 @@
 // ユーザー登録時にスプレッドシートに記録（Apps Script 経由）
 async function registerUserToSheets(username, birthday, gender, handedness, uid) {
-  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbyCCRLh4IVaRFzwW6CeLpOZOteOMv1yzydXY41uOkLhLp-i9iXOpwhmU11C76YxHP9KFQ/exec';
+  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbz4P5HkfQG3wmX0siR_CvoqP15O5CABbjCfq7p41OStixHycPyKqtmKUmo-Ci8GpZu7nw/exec';
   
   console.log('📤 Sending request to Apps Script:', appsScriptUrl);
   
@@ -32,7 +32,7 @@ async function registerUserToSheets(username, birthday, gender, handedness, uid)
 }
 
 async function saveTaskResultToSheets({ username, taskType, metrics }) {
-  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbyCCRLh4IVaRFzwW6CeLpOZOteOMv1yzydXY41uOkLhLp-i9iXOpwhmU11C76YxHP9KFQ/exec';
+  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbz4P5HkfQG3wmX0siR_CvoqP15O5CABbjCfq7p41OStixHycPyKqtmKUmo-Ci8GpZu7nw/exec';
 
   console.log('[sheetsClient] Posting to Apps Script:', { appsScriptUrl, username, taskType, metrics });
 
@@ -63,7 +63,7 @@ async function saveTaskResultToSheets({ username, taskType, metrics }) {
 }
 
 async function getReportDataFromSheets(username) {
-  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbyCCRLh4IVaRFzwW6CeLpOZOteOMv1yzydXY41uOkLhLp-i9iXOpwhmU11C76YxHP9KFQ/exec';
+  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbz4P5HkfQG3wmX0siR_CvoqP15O5CABbjCfq7p41OStixHycPyKqtmKUmo-Ci8GpZu7nw/exec';
 
   const url = new URL(appsScriptUrl);
   url.searchParams.set('action', 'reportData');

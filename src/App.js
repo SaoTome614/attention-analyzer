@@ -25,7 +25,7 @@ const RADAR_CENTER = RADAR_SIZE / 2;
 const RADAR_OUTER_RADIUS = 138;
 const AXIS_CARD_WIDTH = 140;
 const AXIS_CARD_HEIGHT = 74;
-function ReportRadarChart({ reportByTask }) {
+function ReportRadarChart({ reportByTask, reportLoading, reportError }) {
   const size = RADAR_SIZE;
   const center = RADAR_CENTER;
   const outerRadius = RADAR_OUTER_RADIUS;
@@ -56,7 +56,7 @@ function ReportRadarChart({ reportByTask }) {
   }), []);
 
   const points = axisConfig.map((axis) => {
-    const rawValue = clampScore(reportByTask[axis.key]?.deviationScore ?? 0);
+    const rawValue = clampScore(reportByTask[axis.key]?.absoluteScore ?? 0);
     const score = rawValue / 100;
     const radians = (axis.angle * Math.PI) / 180;
     const radius = outerRadius * score;
@@ -79,12 +79,12 @@ function ReportRadarChart({ reportByTask }) {
     };
   });
 
-  const targetScores = useMemo(() => axisConfig.map((axis) => clampScore(reportByTask[axis.key]?.deviationScore ?? 0) / 100), [axisConfig, reportByTask]);
+  const targetScores = useMemo(() => axisConfig.map((axis) => clampScore(reportByTask[axis.key]?.absoluteScore ?? 0) / 100), [axisConfig, reportByTask]);
   const [animatedScores, setAnimatedScores] = useState(targetScores.map(() => 0));
   const [showValues, setShowValues] = useState(false);
 
   useEffect(() => {
-    const hasData = axisConfig.some((axis) => typeof reportByTask[axis.key]?.deviationScore === 'number');
+    const hasData = axisConfig.some((axis) => typeof reportByTask[axis.key]?.absoluteScore === 'number');
 
     if (!hasData) {
       setAnimatedScores(targetScores.map(() => 0));
@@ -129,10 +129,10 @@ function ReportRadarChart({ reportByTask }) {
 
   const valueBoxW = 36;
   const valueBoxH = 18;
-  const hasDataNow = axisConfig.some((axis) => typeof reportByTask[axis.key]?.deviationScore === 'number');
+  const hasDataNow = axisConfig.some((axis) => typeof reportByTask[axis.key]?.absoluteScore === 'number');
 
   return (
-    <svg className="report-chart" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="4課題の偏差値レーダーチャート">
+    <svg className="report-chart" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="4課題のスコアレーダーチャート">
       <g className="report-grid">
         {ringSteps.map((step) => (
           <polygon key={step} points={getDiamondPoints(outerRadius * step)} />
@@ -164,7 +164,7 @@ function ReportRadarChart({ reportByTask }) {
 
       {!hasDataNow && (
         (() => {
-          const loadingText = "レーダーチャートを読み込み中...";
+          const loadingText = (!reportLoading && reportError) ? "読み込み失敗" : "レーダーチャートを読み込み中...";
           const approxCharWidth = 10;
           const padding = 40;
           const loadW = Math.max(valueBoxW + 48, loadingText.length * approxCharWidth + padding);
@@ -186,7 +186,7 @@ function ReportRadarChart({ reportByTask }) {
         const vx = center + Math.cos(radians) * radius;
         const vy = center + Math.sin(radians) * radius;
 
-        const raw = clampScore(reportByTask[axis.key]?.deviationScore ?? 0).toFixed(1);
+        const raw = clampScore(reportByTask[axis.key]?.absoluteScore ?? 0).toFixed(1);
         const boxW = 36;
         const boxH = 18;
 
@@ -742,14 +742,10 @@ function App() {
         <div className="task-frame report-frame" aria-label="レポート表示エリア">
           <div className="report-frame-body">
             <div className="report-chart-panel">
-              <ReportRadarChart reportByTask={reportByTask} />
+              <ReportRadarChart reportByTask={reportByTask} reportLoading={reportLoading} reportError={reportError} />
             </div>
 
-            {!reportLoading && reportError && (
-              <div className="report-loading-overlay">
-                <p className="task-frame-label report-frame-error">レポートの読み込みに失敗しました</p>
-              </div>
-            )}
+            {/* レポート読み込み失敗のページ内メッセージは表示しない。レーダーチャート内で失敗表示を出す。 */}
           </div>
         </div>
 
