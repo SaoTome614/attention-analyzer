@@ -10,6 +10,7 @@ const SPACEBAR_NUMBER_DELAY_MS = 500;
 const SPACEBAR_MIN_NUMBER = 3;
 const SPACEBAR_MAX_NUMBER = 7;
 const COUNTUP_DURATION_MS = 1200;
+const CIRCLE_DISPLAY_DURATION_MS = 1500;
 
 function getSpacebarNumberColor(number) {
   const colorMap = {
@@ -105,6 +106,7 @@ function MultiTask({ currentTask, onBack }) {
   const [isResultAnimationDone, setIsResultAnimationDone] = useState(false);
   const [circleVisible, setCircleVisible] = useState(true);
   const [circlePosition, setCirclePosition] = useState({ x: 50, y: 20 });
+  const [circleFillProgress, setCircleFillProgress] = useState(1);
   const [spacebarNumber, setSpacebarNumber] = useState(null);
   const [spacebarMessage, setSpacebarMessage] = useState("");
   const [circleClickCount, setCircleClickCount] = useState(0);
@@ -120,12 +122,15 @@ function MultiTask({ currentTask, onBack }) {
   const prevCirclePositionRef = useRef(null);
   const nextNumberTimerRef = useRef(null);
   const spacebarTimeoutRef = useRef(null);
+  const circleAnimationFrameRef = useRef(null);
+  const circleSequenceIdRef = useRef(0);
   const resultAnimationFrameRef = useRef(null);
   const pendingSpacebarSuccessRef = useRef(false);
   const spacebarSetsRef = useRef({ completed: 0, total: 0 });
   const circleStatsRef = useRef({ clicks: 0, appearances: 0 });
   const missMarkerIdRef = useRef(0);
   const missClickCountRef = useRef(0);
+  const missedCircleCountRef = useRef(0);
   const saveSentRef = useRef(false);
 
   const clearNextNumberTimer = useCallback(() => {
@@ -142,6 +147,15 @@ function MultiTask({ currentTask, onBack }) {
     }
   }, []);
 
+  const clearCircleTimers = useCallback(() => {
+    circleSequenceIdRef.current += 1;
+
+    if (circleAnimationFrameRef.current) {
+      cancelAnimationFrame(circleAnimationFrameRef.current);
+      circleAnimationFrameRef.current = null;
+    }
+  }, []);
+
   const clearResultAnimation = useCallback(() => {
     if (resultAnimationFrameRef.current) {
       cancelAnimationFrame(resultAnimationFrameRef.current);
@@ -152,6 +166,7 @@ function MultiTask({ currentTask, onBack }) {
   const resetToInitialScreen = useCallback(() => {
     clearNextNumberTimer();
     clearSpacebarTimeout();
+    clearCircleTimers();
     clearResultAnimation();
     pendingSpacebarSuccessRef.current = false;
 
@@ -162,6 +177,7 @@ function MultiTask({ currentTask, onBack }) {
     setIsResultAnimationDone(false);
     setCircleVisible(true);
     setCirclePosition({ x: 50, y: 20 });
+    setCircleFillProgress(1);
     setSpacebarNumber(null);
     setSpacebarMessage("");
     setCircleClickCount(0);
@@ -173,6 +189,7 @@ function MultiTask({ currentTask, onBack }) {
     spacebarSetsRef.current = { completed: 0, total: 0 };
     circleStatsRef.current = { clicks: 0, appearances: 0 };
     missClickCountRef.current = 0;
+    missedCircleCountRef.current = 0;
     saveSentRef.current = false;
     // ensure the circle is reset to the initial fixed position and
     // prevent the layout-effect from recalculating it again
@@ -182,7 +199,8 @@ function MultiTask({ currentTask, onBack }) {
   }, [
     clearNextNumberTimer,
     clearResultAnimation,
-    clearSpacebarTimeout
+    clearSpacebarTimeout,
+    clearCircleTimers
   ]);
 
   const exitPractice = useCallback(() => {
@@ -211,10 +229,52 @@ function MultiTask({ currentTask, onBack }) {
     }, timeoutMs);
   }, [clearNextNumberTimer, clearSpacebarTimeout]);
 
+  const finishTask = useCallback(() => {
+    clearNextNumberTimer();
+    clearSpacebarTimeout();
+    clearCircleTimers();
+    
+    // If there's a pending spacebar success, count it as completed
+    if (pendingSpacebarSuccessRef.current) {
+      spacebarSetsRef.current.completed += 1;
+    }
+    
+    pendingSpacebarSuccessRef.current = false;
+    setIsRunning(false);
+    setStarted(false);
+    setIsFinished(true);
+    setIsResultAnimationDone(false);
+    setCircleVisible(false);
+    setCircleFillProgress(0);
+    setSpacebarNumber(null);
+    setSpacebarMessage("");
+
+    const { clicks, appearances } = circleStatsRef.current;
+    const missCount = missClickCountRef.current + missedCircleCountRef.current;
+    const rawClickPrecisionRate = appearances > 0 ? (1 - missCount / appearances) * 100 : 0;
+    const clickPrecisionRate = Math.max(0, rawClickPrecisionRate);
+    const { completed, total } = spacebarSetsRef.current;
+    const activeSpacebarRoundCounted = spacebarNumber !== null ? 1 : 0;
+    const adjustedTotal = Math.max(0, total - activeSpacebarRoundCounted);
+    const rawAccuracyRate = adjustedTotal > 0 ? (completed / adjustedTotal) * 100 : 0;
+    const accuracyRate = Math.max(0, rawAccuracyRate);
+
+    setCircleClickCount(clicks);
+    setCircleClickPrecisionRate(clickPrecisionRate);
+    setSpacebarAccuracyRate(accuracyRate);
+  }, [clearCircleTimers, clearNextNumberTimer, clearSpacebarTimeout, spacebarNumber]);
+
   const showNextCircle = useCallback(() => {
+    clearCircleTimers();
+    const sequenceId = circleSequenceIdRef.current;
+    setCircleFillProgress(1);
     setCircleVisible(false);
 
     requestAnimationFrame(() => {
+      if (circleSequenceIdRef.current !== sequenceId) {
+        return;
+      }
+
       setCirclePosition((previousPosition) => {
         const containerRect = taskContentRef.current?.getBoundingClientRect();
 
@@ -239,45 +299,53 @@ function MultiTask({ currentTask, onBack }) {
       });
       circleStatsRef.current.appearances += 1;
       setCircleVisible(true);
+
+      const startedAt = performance.now();
+      const animateCircleFill = (now) => {
+        if (circleSequenceIdRef.current !== sequenceId) {
+          return;
+        }
+
+        const elapsed = now - startedAt;
+        const progress = Math.max(0, 1 - (elapsed / CIRCLE_DISPLAY_DURATION_MS));
+        setCircleFillProgress(progress);
+
+        if (elapsed < CIRCLE_DISPLAY_DURATION_MS) {
+          circleAnimationFrameRef.current = requestAnimationFrame(animateCircleFill);
+          return;
+        }
+
+        clearCircleTimers();
+        setCircleFillProgress(0);
+        setCircleVisible(false);
+        missedCircleCountRef.current += 1;
+
+        if (isPractice) {
+          showNextCircle();
+          return;
+        }
+
+        setCircleRoundsRemaining((previous) => {
+          const next = Math.max(0, previous - 1);
+
+          if (next <= 0) {
+            finishTask();
+          } else {
+            showNextCircle();
+          }
+
+          return next;
+        });
+      };
+
+      circleAnimationFrameRef.current = requestAnimationFrame(animateCircleFill);
     });
-  }, []);
-
-  const finishTask = useCallback(() => {
-    clearNextNumberTimer();
-    clearSpacebarTimeout();
-    
-    // If there's a pending spacebar success, count it as completed
-    if (pendingSpacebarSuccessRef.current) {
-      spacebarSetsRef.current.completed += 1;
-    }
-    
-    pendingSpacebarSuccessRef.current = false;
-    setIsRunning(false);
-    setStarted(false);
-    setIsFinished(true);
-    setIsResultAnimationDone(false);
-    setCircleVisible(false);
-    setSpacebarNumber(null);
-    setSpacebarMessage("");
-
-    const { clicks, appearances } = circleStatsRef.current;
-    const missCount = missClickCountRef.current;
-    const rawClickPrecisionRate = appearances > 0 ? (1 - missCount / appearances) * 100 : 0;
-    const clickPrecisionRate = Math.max(0, rawClickPrecisionRate);
-    const { completed, total } = spacebarSetsRef.current;
-    const activeSpacebarRoundCounted = spacebarNumber !== null ? 1 : 0;
-    const adjustedTotal = Math.max(0, total - activeSpacebarRoundCounted);
-    const rawAccuracyRate = adjustedTotal > 0 ? (completed / adjustedTotal) * 100 : 0;
-    const accuracyRate = Math.max(0, rawAccuracyRate);
-
-    setCircleClickCount(clicks);
-    setCircleClickPrecisionRate(clickPrecisionRate);
-    setSpacebarAccuracyRate(accuracyRate);
-  }, [clearNextNumberTimer, clearSpacebarTimeout, spacebarNumber]);
+  }, [clearCircleTimers, finishTask, isPractice]);
 
   const startTask = useCallback((countInitialClick) => {
     clearNextNumberTimer();
     clearSpacebarTimeout();
+    clearCircleTimers();
     clearResultAnimation();
     pendingSpacebarSuccessRef.current = false;
 
@@ -293,6 +361,7 @@ function MultiTask({ currentTask, onBack }) {
     setIsFinished(false);
     setIsResultAnimationDone(false);
     setCircleVisible(true);
+    setCircleFillProgress(1);
     setSpacebarNumber(null);
     setSpacebarMessage("");
     setCircleClickCount(0);
@@ -306,6 +375,7 @@ function MultiTask({ currentTask, onBack }) {
   }, [
     clearResultAnimation,
     clearSpacebarTimeout,
+    clearCircleTimers,
     showNextCircle,
     clearNextNumberTimer
   ]);
@@ -352,8 +422,10 @@ function MultiTask({ currentTask, onBack }) {
     }
 
     circleStatsRef.current.clicks += 1;
+    clearCircleTimers();
+    setCircleFillProgress(0);
+
     if (isPractice) {
-      // in practice mode, don't decrease rounds; just show next circle
       showNextCircle();
       return;
     }
@@ -369,7 +441,7 @@ function MultiTask({ currentTask, onBack }) {
 
       return next;
     });
-  }, [finishTask, isFinished, isRunning, showNextCircle, startTask, started, isPractice]);
+  }, [clearCircleTimers, finishTask, isFinished, isRunning, isPractice, showNextCircle, startTask, started]);
 
   const handleTaskContentClick = useCallback((event) => {
     if (!started || isFinished) {
@@ -535,9 +607,10 @@ function MultiTask({ currentTask, onBack }) {
     return () => {
       clearNextNumberTimer();
       clearSpacebarTimeout();
+      clearCircleTimers();
       clearResultAnimation();
     };
-  }, [clearNextNumberTimer, clearResultAnimation, clearSpacebarTimeout]);
+  }, [clearNextNumberTimer, clearResultAnimation, clearSpacebarTimeout, clearCircleTimers]);
 
   useEffect(() => {
     console.log("[MultiTask] Save effect check:", { isFinished, saveSentRef: saveSentRef.current });
@@ -552,6 +625,7 @@ function MultiTask({ currentTask, onBack }) {
     void saveTaskResult("multi_task", {
       clickScore: Math.round(circleClickPrecisionRate * 10) / 10,
       pushScore: Math.round(spacebarAccuracyRate * 10) / 10,
+      missedCircleCount: missedCircleCountRef.current,
       representativeValue: (circleClickPrecisionRate + spacebarAccuracyRate) / 2
     }).then((result) => {
       console.log("[MultiTask] Save success:", result);
@@ -622,7 +696,11 @@ function MultiTask({ currentTask, onBack }) {
                 <button
                   type="button"
                   className="multi-task-circle"
-                  style={{ left: `${circlePosition.x}%`, top: `${circlePosition.y}%` }}
+                  style={{
+                    left: `${circlePosition.x}%`,
+                    top: `${circlePosition.y}%`,
+                    "--circle-empty-angle": `${Math.max(0, (1 - circleFillProgress) * 360)}deg`
+                  }}
                   onClick={(event) => {
                     event.stopPropagation();
                     handleCircleClick();

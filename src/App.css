@@ -835,7 +835,10 @@
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   border: 3px solid #1f4fd9;
-  background: rgba(79, 150, 255, 0.34);
+  background: conic-gradient(
+    rgba(79, 150, 255, 0) 0deg var(--circle-empty-angle, 0deg),
+    rgba(79, 150, 255, 0.34) var(--circle-empty-angle, 0deg) 360deg
+  );
   box-sizing: border-box;
   cursor: pointer;
 }
