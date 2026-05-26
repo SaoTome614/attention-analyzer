@@ -1010,6 +1010,7 @@
 .dashboard-menu-button:disabled {
   opacity: 0.55;
   cursor: default;
+  pointer-events: none;
 }
 
 
