@@ -717,7 +717,7 @@ function MultiTask({ currentTask, onBack }) {
           >
             <span className="menu-text">PRACTICE</span>
           </button>
-          <button className="dashboard-menu-button task-back-button" type="button" onClick={() => { exitPractice(); onBack(); }}>
+          <button className="dashboard-menu-button task-back-button" type="button" onClick={onBack}>
             <span className="menu-text">戻る</span>
           </button>
         </div>
