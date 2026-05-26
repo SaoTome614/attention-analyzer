@@ -1,3 +1,30 @@
+function summarizeAppsScriptError(text) {
+  const compact = String(text || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!compact) {
+    return '';
+  }
+
+  return compact.length > 180 ? `${compact.slice(0, 180)}...` : compact;
+}
+
+function buildAppsScriptRequestError(prefix, response, text) {
+  const body = summarizeAppsScriptError(text);
+
+  if (response.status === 404) {
+    return `${prefix}: Apps Script web app not found. Check the deployment URL and redeploy the web app if needed.`;
+  }
+
+  return body
+    ? `${prefix}: ${response.status} ${response.statusText} - ${body}`
+    : `${prefix}: ${response.status} ${response.statusText}`;
+}
+
 // ユーザー登録時にスプレッドシートに記録（Apps Script 経由）
 async function registerUserToSheets(username, birthday, gender, handedness, uid) {
   const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycbz4P5HkfQG3wmX0siR_CvoqP15O5CABbjCfq7p41OStixHycPyKqtmKUmo-Ci8GpZu7nw/exec';
@@ -22,8 +49,8 @@ async function registerUserToSheets(username, birthday, gender, handedness, uid)
   
   if (!response.ok) {
     const text = await response.text();
-    console.error('❌ Apps Script error:', text);
-    throw new Error(`Failed to register user to sheets: ${response.statusText} - ${text}`);
+    console.error('❌ Apps Script error:', summarizeAppsScriptError(text));
+    throw new Error(buildAppsScriptRequestError('Failed to register user to sheets', response, text));
   }
   
   const result = await response.json();
@@ -53,8 +80,8 @@ async function saveTaskResultToSheets({ username, taskType, metrics }) {
 
   if (!response.ok) {
     const text = await response.text();
-    console.error('[sheetsClient] Apps Script error:', text);
-    throw new Error(`Failed to save task result: ${response.statusText} - ${text}`);
+    console.error('[sheetsClient] Apps Script error:', summarizeAppsScriptError(text));
+    throw new Error(buildAppsScriptRequestError('Failed to save task result', response, text));
   }
 
   const result = await response.json();
@@ -75,7 +102,8 @@ async function getReportDataFromSheets(username) {
 
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(`Failed to load report data: ${response.statusText} - ${text}`);
+    console.error('[sheetsClient] Apps Script error:', summarizeAppsScriptError(text));
+    throw new Error(buildAppsScriptRequestError('Failed to load report data', response, text));
   }
 
   return response.json();
