@@ -16,6 +16,16 @@ const REPORT_TASKS = [
   { key: "sustained_attention", label: "持続性注意", emoji: "⏳" }
 ];
 
+const USERNAME_STORAGE_KEY = "attention-analyzer.username";
+
+function getStoredUsername() {
+  if (typeof window === "undefined") {
+    return "";
+  }
+
+  return window.localStorage.getItem(USERNAME_STORAGE_KEY)?.trim() || "";
+}
+
 function clampScore(value) {
   const n = Number(value) || 0;
   return Math.max(0, Math.min(100, Math.round(n * 10) / 10));
@@ -84,9 +94,12 @@ function ReportRadarChart({ reportByTask, reportLoading, reportError }) {
   const [showValues, setShowValues] = useState(false);
 
   useEffect(() => {
-    const hasData = axisConfig.some((axis) => typeof reportByTask[axis.key]?.absoluteScore === 'number');
+    const hasValidData = REPORT_TASKS.every((t) => {
+      const entry = reportByTask[t.key];
+      return entry && typeof entry.absoluteScore === 'number' && typeof entry.sampleCount === 'number' && entry.sampleCount > 0;
+    });
 
-    if (!hasData) {
+    if (!hasValidData) {
       setAnimatedScores(targetScores.map(() => 0));
       setShowValues(false);
       return undefined;
@@ -129,7 +142,10 @@ function ReportRadarChart({ reportByTask, reportLoading, reportError }) {
 
   const valueBoxW = 36;
   const valueBoxH = 18;
-  const hasDataNow = axisConfig.some((axis) => typeof reportByTask[axis.key]?.absoluteScore === 'number');
+  const hasDataNow = REPORT_TASKS.every((t) => {
+    const entry = reportByTask[t.key];
+    return entry && typeof entry.absoluteScore === 'number' && typeof entry.sampleCount === 'number' && entry.sampleCount > 0;
+  });
 
   return (
     <svg className="report-chart" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="4課題のスコアレーダーチャート">
@@ -285,7 +301,7 @@ function App() {
   const [reportData, setReportData] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState("");
-  const authFallbackUsername = authUser?.displayName?.trim() || authUser?.email?.split("@")[0]?.trim() || "";
+  const authFallbackUsername = getStoredUsername() || authUser?.displayName?.trim() || authUser?.email?.split("@")[0]?.trim() || "";
   const resolvedUsername = dashboardUsername || authFallbackUsername;
   const dashboardUserName = resolvedUsername || "ユーザー";
 
@@ -334,7 +350,11 @@ function App() {
         try {
           const userDoc = await getDoc(doc(db, "users", authUser.uid));
           if (userDoc.exists()) {
-            setDashboardUsername(userDoc.data().username);
+            const username = String(userDoc.data().username || "").trim();
+            setDashboardUsername(username);
+            if (username) {
+              window.localStorage.setItem(USERNAME_STORAGE_KEY, username);
+            }
           }
         } catch (error) {
           console.error("ユーザー名取得失敗:", error);
@@ -366,6 +386,12 @@ function App() {
         const payload = await response.json();
 
         if (!cancelled) {
+          // Debug: log full report payload to help diagnose rendering issues
+          try {
+            // eslint-disable-next-line no-console
+            console.debug("[REPORT_PAYLOAD]", payload.result);
+          } catch (e) {}
+
           setReportData(payload.result);
         }
       } catch (error) {
@@ -524,6 +550,7 @@ function App() {
 
       await updateProfile(user, { displayName: username.trim() });
       await reload(user);
+      window.localStorage.setItem(USERNAME_STORAGE_KEY, username.trim());
 
       setSignupMessage("アカウントを作成しました");
       await new Promise((resolve) => setTimeout(resolve, 800));
@@ -679,14 +706,7 @@ function App() {
       return null;
     }
 
-    const canOpenReport = REPORT_TASKS.every((task) => {
-      const t = reportData?.tasks?.[task.key];
-      if (!t) return false;
-      if (typeof t.absoluteScore === "number") return true;
-      if (Array.isArray(t.runs) && t.runs.length > 0) return true;
-      if (typeof t.count === "number" && t.count > 0) return true;
-      return false;
-    });
+    
 
     return (
       <div className="app-container">
@@ -719,9 +739,8 @@ function App() {
           <button
             className="dashboard-menu-button"
             type="button"
-            disabled={!canOpenReport}
-            onClick={() => { if (canOpenReport) handleNavigate("/report"); }}
-            title={!canOpenReport ? "すべての課題を1回以上実施してください" : "レポートを見る"}
+            onClick={() => handleNavigate("/report")}
+            title="レポートを見る"
           >
             <span className="menu-emoji" aria-hidden="true">📊</span>
             <span className="menu-text">レポート</span>

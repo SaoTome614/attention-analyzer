@@ -1,6 +1,21 @@
 import { auth } from "../firebase";
 
+const USERNAME_STORAGE_KEY = "attention-analyzer.username";
+
+function getStoredUsername() {
+  if (typeof window === "undefined") {
+    return "";
+  }
+
+  return window.localStorage.getItem(USERNAME_STORAGE_KEY)?.trim() || "";
+}
+
 function getCurrentUsername() {
+  const storedUsername = getStoredUsername();
+  if (storedUsername) {
+    return storedUsername;
+  }
+
   const displayName = auth.currentUser?.displayName?.trim();
   if (displayName) {
     return displayName;

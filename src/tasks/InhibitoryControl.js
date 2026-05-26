@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveTaskResult } from "../utils/taskResultApi";
+import { buildInhibitoryComposite } from "../utils/scoring";
 
 const TOTAL_ROUNDS = 25;
 const COUNTDOWN_SECONDS = 3;
@@ -359,7 +360,10 @@ function InhibitoryControl({ currentTask, onBack }) {
     void saveTaskResult("inhibitory_control", {
       averageReactionMs: averageGreenReactionMs,
       redIgnoreRate: Math.round(redIgnoreRate * 10) / 10,
-      representativeValue: (-averageGreenReactionMs + redIgnoreRate) / 2
+      representativeValue: buildInhibitoryComposite(
+        averageGreenReactionMs,
+        Math.round(redIgnoreRate * 10) / 10
+      )
     }).then((result) => {
       console.log("[InhibitoryControl] Save success:", result);
     }).catch((error) => {

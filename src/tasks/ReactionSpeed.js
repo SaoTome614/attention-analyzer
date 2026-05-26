@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { saveTaskResult } from "../utils/taskResultApi";
+import { reactionTimeToScore } from "../utils/scoring";
 
 const TARGET_SUCCESS_COUNT = 5;
 const MIN_GREEN_DELAY_MS = 3000;
@@ -361,7 +362,7 @@ function ReactionSpeed({ currentTask, onBack }) {
 
     void saveTaskResult("reaction_speed", {
       averageReactionMs: averageMs,
-      representativeValue: -averageMs
+      representativeValue: reactionTimeToScore(averageMs)
     }).then((result) => {
       console.log("[ReactionSpeed] Save success:", result);
     }).catch((error) => {

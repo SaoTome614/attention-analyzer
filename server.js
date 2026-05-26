@@ -70,6 +70,40 @@ app.get('/api/report-data', async (req, res) => {
 
   try {
     const result = await getReportDataFromSheets(String(username).trim());
+    // Heuristic rescaling for legacy small-scale representative values
+    try {
+      const tasks = result?.tasks || {};
+      const observed = [];
+      Object.keys(tasks).forEach((k) => {
+        const t = tasks[k];
+        if (t && typeof t.absoluteScore === 'number') observed.push(t.absoluteScore);
+      });
+      const maxObserved = observed.length ? Math.max.apply(null, observed) : 0;
+      console.log('[/api/report-data] maxObserved absoluteScore:', maxObserved);
+
+      if (maxObserved > 0 && maxObserved <= 1) {
+        Object.keys(tasks).forEach((k) => {
+          const t = tasks[k];
+          if (!t) return;
+          if (typeof t.userAverage === 'number') t.userAverage = Math.round(t.userAverage * 1000) / 10;
+          if (typeof t.absoluteScore === 'number') t.absoluteScore = Math.round(t.absoluteScore * 1000) / 10;
+          if (typeof t.populationMean === 'number') t.populationMean = Math.round(t.populationMean * 1000) / 10;
+          if (typeof t.populationStdDev === 'number') t.populationStdDev = Math.round(t.populationStdDev * 1000) / 10;
+        });
+      } else if (maxObserved > 0 && maxObserved <= 10) {
+        Object.keys(tasks).forEach((k) => {
+          const t = tasks[k];
+          if (!t) return;
+          if (typeof t.userAverage === 'number') t.userAverage = Math.round(t.userAverage * 100) / 10;
+          if (typeof t.absoluteScore === 'number') t.absoluteScore = Math.round(t.absoluteScore * 100) / 10;
+          if (typeof t.populationMean === 'number') t.populationMean = Math.round(t.populationMean * 100) / 10;
+          if (typeof t.populationStdDev === 'number') t.populationStdDev = Math.round(t.populationStdDev * 100) / 10;
+        });
+      }
+    } catch (e) {
+      console.warn('Rescale heuristic failed:', e && e.message);
+    }
+
     res.json({ success: true, result });
   } catch (error) {
     console.error('[/api/report-data] Error:', error.message);

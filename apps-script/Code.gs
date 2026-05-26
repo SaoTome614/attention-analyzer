@@ -178,26 +178,13 @@ function buildReportTaskData(sheet, username, config) {
   const valueWidth = Math.max(lastColumn - 1, 0);
   const userRow = findUserRowForReport(sheet, username, config.step);
 
-  // Compute the user's absolute score by reading the underlying metric rows (more robust than relying on stored representative)
-  let userAbsolute = "";
-  if (userRow > 0) {
-    if (config.taskType === "reaction_speed") {
-      const avgMs = averageNumericRow(sheet, userRow + 0, valueWidth);
-      userAbsolute = avgMs === "" ? "" : reactionTimeToScore(avgMs);
-    } else if (config.taskType === "inhibitory_control") {
-      const avgMs = averageNumericRow(sheet, userRow + 0, valueWidth);
-      const redIgnore = averageNumericRow(sheet, userRow + 1, valueWidth);
-      userAbsolute = (avgMs === "" && redIgnore === "") ? "" : buildInhibitoryComposite(avgMs, redIgnore);
-    } else if (config.taskType === "sustained_attention") {
-      const avgMs = averageNumericRow(sheet, userRow + 0, valueWidth);
-      const accuracy = averageNumericRow(sheet, userRow + 1, valueWidth);
-      userAbsolute = (avgMs === "" && accuracy === "") ? "" : buildSustainedComposite(avgMs, accuracy);
-    } else if (config.taskType === "multi_task") {
-      const click = averageNumericRow(sheet, userRow + 0, valueWidth);
-      const push = averageNumericRow(sheet, userRow + 1, valueWidth);
-      userAbsolute = (click === "" && push === "") ? "" : buildMultiTaskComposite(click, push);
-    }
-  }
+  const representativeRow = userRow > 0 ? userRow + config.representativeRowOffset : -1;
+  const userAbsolute = representativeRow > 0
+    ? averageNumericRow(sheet, representativeRow, valueWidth)
+    : "";
+  const userSampleCount = representativeRow > 0
+    ? countNumericRow(sheet, representativeRow, valueWidth)
+    : 0;
 
   const userAverages = [];
   const lastRow = Math.max(sheet.getLastRow(), 2);
@@ -207,24 +194,7 @@ function buildReportTaskData(sheet, username, config) {
       continue;
     }
 
-    // For population, compute absolute score per user using the same metric rows
-    let absScore = "";
-    if (config.taskType === "reaction_speed") {
-      const avgMs = averageNumericRow(sheet, row + 0, valueWidth);
-      absScore = avgMs === "" ? "" : reactionTimeToScore(avgMs);
-    } else if (config.taskType === "inhibitory_control") {
-      const avgMs = averageNumericRow(sheet, row + 0, valueWidth);
-      const redIgnore = averageNumericRow(sheet, row + 1, valueWidth);
-      absScore = (avgMs === "" && redIgnore === "") ? "" : buildInhibitoryComposite(avgMs, redIgnore);
-    } else if (config.taskType === "sustained_attention") {
-      const avgMs = averageNumericRow(sheet, row + 0, valueWidth);
-      const accuracy = averageNumericRow(sheet, row + 1, valueWidth);
-      absScore = (avgMs === "" && accuracy === "") ? "" : buildSustainedComposite(avgMs, accuracy);
-    } else if (config.taskType === "multi_task") {
-      const click = averageNumericRow(sheet, row + 0, valueWidth);
-      const push = averageNumericRow(sheet, row + 1, valueWidth);
-      absScore = (click === "" && push === "") ? "" : buildMultiTaskComposite(click, push);
-    }
+    const absScore = averageNumericRow(sheet, row + config.representativeRowOffset, valueWidth);
 
     if (absScore !== "") {
       userAverages.push(absScore);
@@ -233,6 +203,38 @@ function buildReportTaskData(sheet, username, config) {
 
   const populationMean = userAverages.length ? averageList(userAverages) : "";
   const populationStdDev = userAverages.length > 1 ? standardDeviation(userAverages, populationMean) : 0;
+  // If stored representative values are on a small scale (0-1 or 0-10) from older data,
+  // rescale them to 0-100 for reporting. Heuristic:
+  // - if the max observed value across userAbsolute and populationMean <= 1 => *100
+  // - else if max <= 10 => *10
+  // - else leave as-is
+  let scaledUserAbsolute = userAbsolute;
+  let scaledPopulationMean = populationMean;
+  let scaledPopulationStdDev = populationStdDev;
+
+  try {
+    const observed = [];
+    if (userAbsolute !== "") observed.push(Number(userAbsolute));
+    if (populationMean !== "") observed.push(Number(populationMean));
+    if (userAverages.length) observed.push(...userAverages.map(Number));
+
+    const maxObserved = observed.length ? Math.max.apply(null, observed) : 0;
+
+    if (maxObserved <= 1 && maxObserved > 0) {
+      scaledUserAbsolute = userAbsolute === "" ? "" : Number(userAbsolute) * 100;
+      scaledPopulationMean = populationMean === "" ? "" : Number(populationMean) * 100;
+      scaledPopulationStdDev = Number(populationStdDev) * 100;
+    } else if (maxObserved <= 10 && maxObserved > 0) {
+      scaledUserAbsolute = userAbsolute === "" ? "" : Number(userAbsolute) * 10;
+      scaledPopulationMean = populationMean === "" ? "" : Number(populationMean) * 10;
+      scaledPopulationStdDev = Number(populationStdDev) * 10;
+    }
+  } catch (e) {
+    // if anything goes wrong, fall back to original values
+    scaledUserAbsolute = userAbsolute;
+    scaledPopulationMean = populationMean;
+    scaledPopulationStdDev = populationStdDev;
+  }
   // deviationScore kept for compatibility; compute from absolute scores
   const deviationScore = userAbsolute === "" || populationMean === ""
     ? ""
@@ -240,13 +242,20 @@ function buildReportTaskData(sheet, username, config) {
 
   return {
     // userAverage is now the absolute score (0-100)
-    userAverage: userAbsolute === "" ? "" : round1(userAbsolute),
-    absoluteScore: userAbsolute === "" ? "" : round1(userAbsolute),
-    populationMean: populationMean === "" ? "" : round1(populationMean),
-    populationStdDev: round1(populationStdDev),
+    userAverage: scaledUserAbsolute === "" ? "" : round1(scaledUserAbsolute),
+    absoluteScore: scaledUserAbsolute === "" ? "" : round1(scaledUserAbsolute),
+    populationMean: scaledPopulationMean === "" ? "" : round1(scaledPopulationMean),
+    populationStdDev: round1(scaledPopulationStdDev),
     deviationScore,
-    sampleCount: userAverages.length
+    sampleCount: userSampleCount
   };
+}
+
+function countNumericRow(sheet, row, width) {
+  if (width <= 0 || row < 1 || row > sheet.getMaxRows()) return 0;
+  const values = sheet.getRange(row, 2, 1, width).getValues()[0];
+  const numbers = values.map(toNumber).filter((v) => v !== "" && isFinite(v));
+  return numbers.length;
 }
 
 function findUserRowForReport(sheet, username, step) {
@@ -382,7 +391,10 @@ function calculateAgeFromBirthday(birthday) {
 }
 
 function toNumber(value) {
-  const n = Number(value);
+  if (value === null || value === undefined) return "";
+  const s = String(value).trim();
+  if (s === "") return "";
+  const n = Number(s);
   return isFinite(n) ? n : "";
 }
 
@@ -407,12 +419,6 @@ function round1(v) {
 }
 
 function getRepresentativeValue(taskType, metrics) {
-  const provided = metrics && metrics.representativeValue;
-  const providedNumber = toNumber(provided);
-  if (provided !== undefined && provided !== null && provided !== "" && providedNumber !== "") {
-    return providedNumber;
-  }
-
   if (taskType === "reaction_speed") {
     // Convert reaction time (ms) to absolute score 0-100 (higher is better)
     return reactionTimeToScore(toNumber(metrics.averageReactionMs));

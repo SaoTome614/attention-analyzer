@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveTaskResult } from "../utils/taskResultApi";
+import { buildSustainedComposite } from "../utils/scoring";
 
 const TOTAL_ROUNDS = 50;
 const COUNTDOWN_SECONDS = 3;
@@ -393,7 +394,10 @@ function SustainedAttention({ currentTask, onBack }) {
     void saveTaskResult("sustained_attention", {
       averageReactionMs,
       accuracyRate: Math.round(accuracyRate * 10) / 10,
-      representativeValue: (-averageReactionMs + accuracyRate) / 2
+      representativeValue: buildSustainedComposite(
+        averageReactionMs,
+        Math.round(accuracyRate * 10) / 10
+      )
     }).then((result) => {
       console.log("[SustainedAttention] Save success:", result);
     }).catch((error) => {

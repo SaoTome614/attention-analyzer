@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { saveTaskResult } from "../utils/taskResultApi";
 import { formatPercentage } from "../utils/scoring";
+import { buildMultiTaskComposite } from "../utils/scoring";
 
 const TOTAL_CIRCLE_ROUNDS = 25;
 const CIRCLE_MIN_DIAMETER_PX = 42;
@@ -10,7 +11,7 @@ const SPACEBAR_NUMBER_DELAY_MS = 500;
 const SPACEBAR_MIN_NUMBER = 3;
 const SPACEBAR_MAX_NUMBER = 7;
 const COUNTUP_DURATION_MS = 1200;
-const CIRCLE_DISPLAY_DURATION_MS = 1500;
+const CIRCLE_DISPLAY_DURATION_MS = 1000;
 
 function getSpacebarNumberColor(number) {
   const colorMap = {
@@ -626,7 +627,10 @@ function MultiTask({ currentTask, onBack }) {
       clickScore: Math.round(circleClickPrecisionRate * 10) / 10,
       pushScore: Math.round(spacebarAccuracyRate * 10) / 10,
       missedCircleCount: missedCircleCountRef.current,
-      representativeValue: (circleClickPrecisionRate + spacebarAccuracyRate) / 2
+      representativeValue: buildMultiTaskComposite(
+        Math.round(circleClickPrecisionRate * 10) / 10,
+        Math.round(spacebarAccuracyRate * 10) / 10
+      )
     }).then((result) => {
       console.log("[MultiTask] Save success:", result);
     }).catch((error) => {
