@@ -345,7 +345,7 @@ function App() {
   }, [authUser?.uid, isDashboardPage, isReportPage]);
 
   useEffect(() => {
-    if (!isReportPage || !resolvedUsername) {
+    if (!(isReportPage || isDashboardPage) || !resolvedUsername) {
       return undefined;
     }
 
@@ -386,7 +386,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [isReportPage, resolvedUsername]);
+  }, [isReportPage, isDashboardPage, resolvedUsername]);
 
   const normalizeTwoDigitInput = (value) => {
     const digits = value.replace(/\D/g, "");
@@ -679,6 +679,15 @@ function App() {
       return null;
     }
 
+    const canOpenReport = REPORT_TASKS.every((task) => {
+      const t = reportData?.tasks?.[task.key];
+      if (!t) return false;
+      if (typeof t.absoluteScore === "number") return true;
+      if (Array.isArray(t.runs) && t.runs.length > 0) return true;
+      if (typeof t.count === "number" && t.count > 0) return true;
+      return false;
+    });
+
     return (
       <div className="app-container">
         <img src="/banner.png" alt="Banner" className="banner" />
@@ -707,7 +716,13 @@ function App() {
         </div>
 
         <div className="dashboard-menu">
-          <button className="dashboard-menu-button" type="button" onClick={() => handleNavigate("/report")}>
+          <button
+            className="dashboard-menu-button"
+            type="button"
+            disabled={!canOpenReport}
+            onClick={() => { if (canOpenReport) handleNavigate("/report"); }}
+            title={!canOpenReport ? "すべての課題を1回以上実施してください" : "レポートを見る"}
+          >
             <span className="menu-emoji" aria-hidden="true">📊</span>
             <span className="menu-text">レポート</span>
           </button>
