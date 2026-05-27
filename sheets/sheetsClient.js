@@ -13,11 +13,18 @@ function summarizeAppsScriptError(text) {
   return compact.length > 180 ? `${compact.slice(0, 180)}...` : compact;
 }
 
-function buildAppsScriptRequestError(prefix, response, text) {
+const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby8pRTxIjiLny_Cxqa0VOicHdg3l3xUq6xs2FLfKdyb1KpyGl3xXNEns2VxNW7fPRTX/exec';
+
+function getAppsScriptUrl() {
+  return process.env.APPS_SCRIPT_URL || DEFAULT_APPS_SCRIPT_URL;
+}
+
+function buildAppsScriptRequestError(prefix, response, text, appsScriptUrl) {
   const body = summarizeAppsScriptError(text);
 
   if (response.status === 404) {
-    return `${prefix}: Apps Script web app not found. Check the deployment URL and redeploy the web app if needed.`;
+    const urlNote = appsScriptUrl ? ` Current URL: ${appsScriptUrl}` : '';
+    return `${prefix}: Apps Script web app not found. Check the deployment URL and redeploy the web app if needed.${urlNote}`;
   }
 
   return body
@@ -27,7 +34,7 @@ function buildAppsScriptRequestError(prefix, response, text) {
 
 // ユーザー登録時にスプレッドシートに記録（Apps Script 経由）
 async function registerUserToSheets(username, birthday, gender, handedness, uid) {
-  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycby8pRTxIjiLny_Cxqa0VOicHdg3l3xUq6xs2FLfKdyb1KpyGl3xXNEns2VxNW7fPRTX/exec';
+  const appsScriptUrl = getAppsScriptUrl();
   
   console.log('📤 Sending request to Apps Script:', appsScriptUrl);
   
@@ -50,7 +57,7 @@ async function registerUserToSheets(username, birthday, gender, handedness, uid)
   if (!response.ok) {
     const text = await response.text();
     console.error('❌ Apps Script error:', summarizeAppsScriptError(text));
-    throw new Error(buildAppsScriptRequestError('Failed to register user to sheets', response, text));
+    throw new Error(buildAppsScriptRequestError('Failed to register user to sheets', response, text, appsScriptUrl));
   }
   
   const result = await response.json();
@@ -59,7 +66,7 @@ async function registerUserToSheets(username, birthday, gender, handedness, uid)
 }
 
 async function saveTaskResultToSheets({ username, taskType, metrics }) {
-  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycby8pRTxIjiLny_Cxqa0VOicHdg3l3xUq6xs2FLfKdyb1KpyGl3xXNEns2VxNW7fPRTX/exec';
+  const appsScriptUrl = getAppsScriptUrl();
 
   console.log('[sheetsClient] Posting to Apps Script:', { appsScriptUrl, username, taskType, metrics });
 
@@ -81,7 +88,7 @@ async function saveTaskResultToSheets({ username, taskType, metrics }) {
   if (!response.ok) {
     const text = await response.text();
     console.error('[sheetsClient] Apps Script error:', summarizeAppsScriptError(text));
-    throw new Error(buildAppsScriptRequestError('Failed to save task result', response, text));
+    throw new Error(buildAppsScriptRequestError('Failed to save task result', response, text, appsScriptUrl));
   }
 
   const result = await response.json();
@@ -90,7 +97,7 @@ async function saveTaskResultToSheets({ username, taskType, metrics }) {
 }
 
 async function getReportDataFromSheets(username) {
-  const appsScriptUrl = process.env.APPS_SCRIPT_URL || 'https://script.google.com/macros/s/AKfycby8pRTxIjiLny_Cxqa0VOicHdg3l3xUq6xs2FLfKdyb1KpyGl3xXNEns2VxNW7fPRTX/exec';
+  const appsScriptUrl = getAppsScriptUrl();
 
   const url = new URL(appsScriptUrl);
   url.searchParams.set('action', 'reportData');
@@ -103,7 +110,7 @@ async function getReportDataFromSheets(username) {
   if (!response.ok) {
     const text = await response.text();
     console.error('[sheetsClient] Apps Script error:', summarizeAppsScriptError(text));
-    throw new Error(buildAppsScriptRequestError('Failed to load report data', response, text));
+    throw new Error(buildAppsScriptRequestError('Failed to load report data', response, text, appsScriptUrl));
   }
 
   return response.json();
