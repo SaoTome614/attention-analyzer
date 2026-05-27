@@ -270,6 +270,12 @@
   background: #f6f8ff;
 }
 
+.task-card:disabled {
+  opacity: 0.6;
+  cursor: default;
+  pointer-events: none;
+}
+
 .task-card:focus-visible {
   outline: 3px solid #b6b3ff;
   outline-offset: 2px;
@@ -626,13 +632,10 @@
   background: rgba(125, 125, 125, 0.24);
 }
 
-/* 練習モード用のフレームとバナー */
 .task-page-container {
   position: relative;
 }
 
-/* Draw decorative practice border around the centered task frame from the container
-   so the task frame's own size/position isn't affected. */
 .task-page-container.practice::before {
   content: "";
   position: absolute;
@@ -935,6 +938,57 @@
   width: auto;
 }
 
+.dashboard-menu { justify-content: center; }
+
+.fatigue-meter {
+  width: min(480px, 88vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 12px auto 0;
+}
+.fatigue-scale {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fatigue-end {
+  font-size: 14px;
+  color: #243045;
+  min-width: 24px;
+  text-align: center;
+}
+
+.fatigue-end.fatigue-low { position: relative; top: 1px; }
+.fatigue-end.fatigue-high { position: relative; top: 0.5px; }
+.fatigue-boxes {
+  display: flex;
+  gap: 8px;
+}
+.fatigue-box {
+  width: 28px;
+  height: 28px;
+  border: 2px solid #c7ccd7;
+  background: transparent;
+  border-radius: 4px;
+  padding: 0;
+  cursor: pointer;
+}
+.fatigue-box.selected {
+  background: #e23a3a;
+  border-color: #e23a3a;
+}
+.fatigue-box:focus-visible {
+  outline: 3px solid rgba(226,58,58,0.25);
+  outline-offset: 2px;
+}
+.fatigue-label {
+  margin-top: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #42516c;
+}
+
 .dashboard-menu-button {
   width: min(120px, 36vw);
   min-height: 40px;
@@ -977,7 +1031,6 @@
 }
 
 .dashboard-menu-button.task-practice-button {
-  /* 練習ボタンを緑系に変更（戻るボタンの青みの濃さに合わせる） */
   background: #7bcf8a;
   color: #ffffff;
 }
@@ -991,7 +1044,6 @@
   background: #66be73;
 }
 
-/* Prevent disabled practice button from changing color on hover */
 .dashboard-menu-button.task-practice-button:disabled:hover {
   background: #7bcf8a;
 }
@@ -1006,7 +1058,6 @@
   cursor: default;
 }
 
-/* General disabled appearance for dashboard menu buttons */
 .dashboard-menu-button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -1018,7 +1069,6 @@
   background: #7f8be3;
 }
 
-/* Prevent disabled menu buttons from changing color on hover */
 .dashboard-menu-button:disabled:hover {
   background: none;
 }
@@ -1101,7 +1151,6 @@
   line-height: 1;
 }
 
-/* hide icons per user request */
 .report-axis-emoji {
   display: none;
 }
@@ -1138,7 +1187,6 @@
   font-size: 14px;
 }
 
-/* 微調整: 抑制制御を左に4px、マルチタスクを上に2px */
 .report-chart [data-axis="inhibitory_control"] .report-axis-name {
   transform: translateX(-6px);
 }
@@ -1147,7 +1195,6 @@
   transform: translateY(-2px);
 }
 
-/* 和名と英名の両方を微調整 */
 .report-chart [data-axis="inhibitory_control"] .report-axis-subtitle {
   transform: translateX(-6px);
 }
@@ -1216,7 +1263,6 @@
   margin-top: 0;
 }
 
-/* Ensure report frame overrides task-frame defaults when both classes are present */
 .task-frame.report-frame {
   width: var(--report-frame-width) !important;
   height: var(--report-frame-height) !important;
@@ -1228,7 +1274,6 @@
   transform: translate(-50%, -50%) !important;
 }
 
-/* Align report actions to the right edge of the report card exactly */
 .report-actions {
   left: 50%;
   transform: translateX(-50%);

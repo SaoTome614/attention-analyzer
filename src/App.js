@@ -302,6 +302,24 @@ function App() {
   const [reportData, setReportData] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState("");
+  const FATIGUE_STORAGE_KEY = "attention-analyzer.fatigue";
+  const [fatigueLevel, setFatigueLevelRaw] = useState(() => {
+    try {
+      if (typeof window === "undefined") return 0;
+      const v = Number(window.localStorage.getItem(FATIGUE_STORAGE_KEY));
+      return Number.isInteger(v) && v >= 1 && v <= 5 ? v : 0;
+    } catch (e) {
+      return 0;
+    }
+  });
+  const setFatigueLevel = (n) => {
+    setFatigueLevelRaw(n);
+    try {
+      if (typeof window === "undefined") return;
+      if (n === 0) window.localStorage.removeItem(FATIGUE_STORAGE_KEY);
+      else window.localStorage.setItem(FATIGUE_STORAGE_KEY, String(n));
+    } catch (e) {}
+  };
   const authFallbackUsername = getStoredUsername() || authUser?.displayName?.trim() || authUser?.email?.split("@")[0]?.trim() || "";
   const resolvedUsername = dashboardUsername || authFallbackUsername;
   const dashboardUserName = resolvedUsername || "ユーザー";
@@ -388,9 +406,7 @@ function App() {
         const payload = await response.json();
 
         if (!cancelled) {
-          // Debug: log full report payload to help diagnose rendering issues
           try {
-            // eslint-disable-next-line no-console
             console.debug("[REPORT_PAYLOAD]", payload.result);
           } catch (e) {}
 
@@ -715,26 +731,47 @@ function App() {
         <img src="/banner.png" alt="Banner" className="banner" />
 
         <div className="task-grid">
-          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/reaction-speed")}>
+          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/reaction-speed")} disabled={fatigueLevel === 0}> 
             <span className="task-emoji" aria-hidden="true">⚡</span>
             <span className="task-title">反応速度</span>
             <span className="task-subtitle">Reaction Speed</span>
           </button>
-          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/inhibitory-control")}>
+          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/inhibitory-control")} disabled={fatigueLevel === 0}>
             <span className="task-emoji" aria-hidden="true">🛑</span>
             <span className="task-title">抑制制御</span>
             <span className="task-subtitle">Inhibitory Control</span>
           </button>
-          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/sustained-attention")}>
+          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/sustained-attention")} disabled={fatigueLevel === 0}>
             <span className="task-emoji" aria-hidden="true">⏳</span>
             <span className="task-title">持続性注意</span>
             <span className="task-subtitle">Sustained Attention</span>
           </button>
-          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/multi-task")}>
+          <button className="task-card" type="button" onClick={() => handleNavigate("/tasks/multi-task")} disabled={fatigueLevel === 0}>
             <span className="task-emoji" aria-hidden="true">🔀</span>
             <span className="task-title">マルチタスク</span>
             <span className="task-subtitle">Multi Task</span>
           </button>
+        </div>
+
+        
+        <div className="fatigue-meter" aria-label="疲労度">
+          <div className="fatigue-scale">
+            <span className="fatigue-end fatigue-low">低</span>
+            <div className="fatigue-boxes">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className={"fatigue-box" + (fatigueLevel === n ? " selected" : "")}
+                  onClick={() => setFatigueLevel(fatigueLevel === n ? 0 : n)}
+                  aria-pressed={fatigueLevel === n}
+                  aria-label={`疲労レベル ${n}`}
+                />
+              ))}
+            </div>
+            <span className="fatigue-end fatigue-high">高</span>
+          </div>
+            <div className="fatigue-label">疲労度</div>
         </div>
 
         <div className="dashboard-menu">
@@ -747,10 +784,7 @@ function App() {
             <span className="menu-emoji" aria-hidden="true">📊</span>
             <span className="menu-text">レポート</span>
           </button>
-          <button className="dashboard-menu-button" type="button">
-            <span className="menu-emoji" aria-hidden="true">🏆</span>
-            <span className="menu-text">ランキング</span>
-          </button>
+          
         </div>
         <p className="dashboard-welcome">ようこそ、{dashboardUserName}さん！</p>
         <button className="dashboard-logout" type="button" onClick={handleLogout}>
@@ -781,7 +815,7 @@ function App() {
               <ReportRadarChart reportByTask={reportByTask} reportData={reportData} reportLoading={reportLoading} reportError={reportError} />
             </div>
 
-            {/* レポート読み込み失敗のページ内メッセージは表示しない。レーダーチャート内で失敗表示を出す。 */}
+            
           </div>
         </div>
 
