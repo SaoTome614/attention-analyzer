@@ -28,6 +28,18 @@ function doGet(e) {
   }
 }
 
+function getTaskLayout(taskType) {
+  if (taskType === "reaction_speed") {
+    return { userStep: 3, representativeRowOffset: 1, fatigueRowOffset: 2 };
+  }
+
+  if (taskType === "inhibitory_control" || taskType === "sustained_attention" || taskType === "multi_task") {
+    return { userStep: 4, representativeRowOffset: 2, fatigueRowOffset: 3 };
+  }
+
+  return null;
+}
+
 function handleRegisterUser(data) {
   const username = String(data.username || "").trim();
   const birthday = String(data.birthday || "").trim();
@@ -52,14 +64,14 @@ function handleRegisterUser(data) {
   }
 
   const reactionSheet = ss.getSheetByName("reaction_speed");
-  const reactionRow = findNextRowWithGap(reactionSheet, 2, 2);
+  const reactionRow = findNextRowWithGap(reactionSheet, 2, getTaskLayout("reaction_speed").userStep);
   reactionSheet.getRange(reactionRow, 1).setValue(username);
 
   const gapSheets = ["inhibitory_control", "sustained_attention", "multi_task"];
   const gapRows = {};
   for (const name of gapSheets) {
     const sheet = ss.getSheetByName(name);
-    const row = findNextRowWithGap(sheet, 2, 3);
+    const row = findNextRowWithGap(sheet, 2, getTaskLayout(name).userStep);
     sheet.getRange(row, 1).setValue(username);
     gapRows[name + "Row"] = row;
   }
@@ -76,7 +88,9 @@ function handleSaveTaskResult(data) {
   const username = String(data.username || "").trim();
   const taskType = String(data.taskType || "").trim();
   const metrics = data.metrics || {};
+  const layout = getTaskLayout(taskType);
   if (!username || !taskType) return jsonResponse({ error: "username and taskType are required" });
+  if (!layout) return jsonResponse({ error: "Unknown taskType: " + taskType });
 
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return jsonResponse({ error: "Could not obtain lock" });
@@ -86,47 +100,52 @@ function handleSaveTaskResult(data) {
 
     if (taskType === "reaction_speed") {
       const sheet = ss.getSheetByName("reaction_speed");
-      const row = getOrCreateUserRowWithGap(sheet, username, 2, 2);
+      const row = getOrCreateUserRowWithGap(sheet, username, 2, layout.userStep);
       const col = findNextAttemptCol(sheet, row, 2);
       const avg = toNumber(metrics.averageReactionMs);
       const representativeValue = getRepresentativeValue(taskType, metrics);
+      const fatigueLevel = toNumber(metrics.fatigueLevel);
       sheet.getRange(row, col).setValue(avg);
-      sheet.getRange(row + 1, col).setValue(representativeValue);
+      sheet.getRange(row + layout.representativeRowOffset, col).setValue(representativeValue);
+      sheet.getRange(row + layout.fatigueRowOffset, col).setValue(fatigueLevel);
       return jsonResponse({ success: true, taskType, row, col });
     }
 
     if (taskType === "inhibitory_control") {
       const sheet = ss.getSheetByName("inhibitory_control");
-      const row = getOrCreateUserRowWithGap(sheet, username, 2, 3);
+      const row = getOrCreateUserRowWithGap(sheet, username, 2, layout.userStep);
       const col = findNextAttemptCol(sheet, row, 2);
 
       sheet.getRange(row, col).setValue(toNumber(metrics.averageReactionMs));
       sheet.getRange(row + 1, col).setValue(toNumber(metrics.redIgnoreRate));
-      sheet.getRange(row + 2, col).setValue(getRepresentativeValue(taskType, metrics));
+      sheet.getRange(row + layout.representativeRowOffset, col).setValue(getRepresentativeValue(taskType, metrics));
+      sheet.getRange(row + layout.fatigueRowOffset, col).setValue(toNumber(metrics.fatigueLevel));
 
       return jsonResponse({ success: true, taskType, row, col });
     }
 
     if (taskType === "sustained_attention") {
       const sheet = ss.getSheetByName("sustained_attention");
-      const row = getOrCreateUserRowWithGap(sheet, username, 2, 3);
+      const row = getOrCreateUserRowWithGap(sheet, username, 2, layout.userStep);
       const col = findNextAttemptCol(sheet, row, 2);
 
       sheet.getRange(row, col).setValue(toNumber(metrics.averageReactionMs));
       sheet.getRange(row + 1, col).setValue(toNumber(metrics.accuracyRate));
-      sheet.getRange(row + 2, col).setValue(getRepresentativeValue(taskType, metrics));
+      sheet.getRange(row + layout.representativeRowOffset, col).setValue(getRepresentativeValue(taskType, metrics));
+      sheet.getRange(row + layout.fatigueRowOffset, col).setValue(toNumber(metrics.fatigueLevel));
 
       return jsonResponse({ success: true, taskType, row, col });
     }
 
     if (taskType === "multi_task") {
       const sheet = ss.getSheetByName("multi_task");
-      const row = getOrCreateUserRowWithGap(sheet, username, 2, 3);
+      const row = getOrCreateUserRowWithGap(sheet, username, 2, layout.userStep);
       const col = findNextAttemptCol(sheet, row, 2);
 
       sheet.getRange(row, col).setValue(toNumber(metrics.clickScore));
       sheet.getRange(row + 1, col).setValue(toNumber(metrics.pushScore));
-      sheet.getRange(row + 2, col).setValue(getRepresentativeValue(taskType, metrics));
+      sheet.getRange(row + layout.representativeRowOffset, col).setValue(getRepresentativeValue(taskType, metrics));
+      sheet.getRange(row + layout.fatigueRowOffset, col).setValue(toNumber(metrics.fatigueLevel));
 
       return jsonResponse({ success: true, taskType, row, col });
     }
@@ -143,10 +162,10 @@ function handleReportData(data) {
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const taskConfigs = [
-    { taskType: "reaction_speed", sheetName: "reaction_speed", representativeRowOffset: 1, step: 2 },
-    { taskType: "inhibitory_control", sheetName: "inhibitory_control", representativeRowOffset: 2, step: 3 },
-    { taskType: "sustained_attention", sheetName: "sustained_attention", representativeRowOffset: 2, step: 3 },
-    { taskType: "multi_task", sheetName: "multi_task", representativeRowOffset: 2, step: 3 }
+    { taskType: "reaction_speed", sheetName: "reaction_speed", representativeRowOffset: 1, step: 3 },
+    { taskType: "inhibitory_control", sheetName: "inhibitory_control", representativeRowOffset: 2, step: 4 },
+    { taskType: "sustained_attention", sheetName: "sustained_attention", representativeRowOffset: 2, step: 4 },
+    { taskType: "multi_task", sheetName: "multi_task", representativeRowOffset: 2, step: 4 }
   ];
 
   const tasks = {};

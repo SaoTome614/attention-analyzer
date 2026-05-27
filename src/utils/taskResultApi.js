@@ -1,6 +1,7 @@
 import { auth } from "../firebase";
 
 const USERNAME_STORAGE_KEY = "attention-analyzer.username";
+const FATIGUE_STORAGE_KEY = "attention-analyzer.fatigue";
 
 function getStoredUsername() {
   if (typeof window === "undefined") {
@@ -30,11 +31,25 @@ function getCurrentUsername() {
   return "unknown-user";
 }
 
+function getCurrentFatigueLevel() {
+  if (typeof window === "undefined") {
+    return 0;
+  }
+
+  const fatigueLevel = Number(window.localStorage.getItem(FATIGUE_STORAGE_KEY));
+  return Number.isInteger(fatigueLevel) && fatigueLevel >= 1 && fatigueLevel <= 5 ? fatigueLevel : 0;
+}
+
 export async function saveTaskResult(taskType, metrics) {
   const backendUrl = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
   const username = getCurrentUsername();
+  const fatigueLevel = getCurrentFatigueLevel();
+  const payloadMetrics = {
+    ...metrics,
+    fatigueLevel
+  };
 
-  console.log("[taskResultApi] Saving:", { backendUrl, username, taskType, metrics });
+  console.log("[taskResultApi] Saving:", { backendUrl, username, taskType, metrics: payloadMetrics });
 
   const response = await fetch(`${backendUrl}/api/task-result`, {
     method: "POST",
@@ -42,7 +57,7 @@ export async function saveTaskResult(taskType, metrics) {
     body: JSON.stringify({
       username,
       taskType,
-      metrics
+      metrics: payloadMetrics
     })
   });
 
