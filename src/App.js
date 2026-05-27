@@ -774,22 +774,23 @@ function App() {
             <div className="fatigue-label">疲労度</div>
         </div>
 
-        <div className="dashboard-menu">
-          <button
-            className="dashboard-menu-button"
-            type="button"
-            onClick={() => handleNavigate("/report")}
-            title="レポートを見る"
-          >
-            <span className="menu-emoji" aria-hidden="true">📊</span>
-            <span className="menu-text">レポート</span>
-          </button>
-          
+        <div className="dashboard-controls">
+          <p className="dashboard-welcome">ようこそ、{dashboardUserName}さん！</p>
+
+          <div className="dashboard-actions">
+            <a
+              className="dashboard-logout"
+              href="/report"
+              title="レポートを確認する"
+            >
+              <span className="dashboard-logout-text">レポートを確認する</span>
+            </a>
+
+            <button className="dashboard-logout" type="button" onClick={handleLogout}>
+              <span className="dashboard-logout-text">ログアウト</span>
+            </button>
+          </div>
         </div>
-        <p className="dashboard-welcome">ようこそ、{dashboardUserName}さん！</p>
-        <button className="dashboard-logout" type="button" onClick={handleLogout}>
-          <span className="dashboard-logout-text">ログアウト</span>
-        </button>
       </div>
     );
   }
