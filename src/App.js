@@ -372,6 +372,7 @@ function App() {
       const headerRect = header.getBoundingClientRect();
       const top = filterRect.top - frameRect.top + (filterRect.height - headerRect.height) / 2;
       header.style.top = `${Math.round(top)}px`;
+      header.style.visibility = 'visible';
     };
     updateHeaderPosition();
     window.addEventListener('resize', updateHeaderPosition);

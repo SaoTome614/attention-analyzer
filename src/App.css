@@ -419,6 +419,10 @@
   top: 0.75px;
 }
 
+.report-frame .report-recent-header-below {
+  visibility: hidden;
+}
+
 .report-recent-header {
   display: flex;
   align-items: center;
@@ -465,6 +469,42 @@
   text-align: center;
   width: auto;
   white-space: nowrap;
+}
+
+.report-recent-segment {
+  opacity: 0;
+  animation: report-recent-segment-draw 320ms ease-out both;
+}
+
+.report-recent-point {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: report-recent-point-pop 220ms ease-out both;
+}
+
+@keyframes report-recent-segment-draw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: var(--segment-length, 0);
+  }
+
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes report-recent-point-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .task-page-title {

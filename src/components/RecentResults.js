@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 const TASKS = [
   { key: "reaction_speed", label: "反応速度" },
@@ -9,6 +9,7 @@ const TASKS = [
 
 function RecentResults({ reportData, reportLoading, reportError }) {
   const [metric, setMetric] = useState("reaction_speed");
+  const [visibleCount, setVisibleCount] = useState(0);
 
   const samples = useMemo(() => {
     const taskEntry = (reportData && reportData.tasks && reportData.tasks[metric]) || (reportData && reportData[metric]) || {};
@@ -38,6 +39,39 @@ function RecentResults({ reportData, reportLoading, reportError }) {
   const padding = { top: 20, right: 10, bottom: 28, left: 60 };
   const plotW = width - padding.left - padding.right;
   const plotH = height - padding.top - padding.bottom;
+  const headerBelowStyle = {
+    position: "absolute",
+    left: "75%",
+    top: "calc(50% + 120px + 13px)",
+    transform: "translateX(-50%)",
+    display: "flex",
+    gap: "15px",
+    alignItems: "center"
+  };
+
+  useEffect(() => {
+    if (N === 0) {
+      setVisibleCount(0);
+      return undefined;
+    }
+
+    setVisibleCount(1);
+
+    if (N === 1) {
+      return undefined;
+    }
+
+    const timers = [];
+    for (let i = 1; i < N; i += 1) {
+      timers.push(window.setTimeout(() => {
+        setVisibleCount(i + 1);
+      }, i * 420));
+    }
+
+    return () => {
+      timers.forEach((timerId) => window.clearTimeout(timerId));
+    };
+  }, [N, metric, reportData, reportLoading, reportError]);
 
   const xForIndex = (i) => {
     if (TICKS <= 1) return padding.left + plotW / 2;
@@ -68,7 +102,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
             const y = padding.top + ((100 - val) / 100) * plotH;
             return (
               <g key={val}>
-                <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.72)" strokeWidth="1" />
+                <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.22)" strokeWidth="1" />
                 <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="central">
                   {val}
                 </text>
@@ -112,7 +146,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
           </svg>
         </div>
 
-        <div className="report-recent-header-below">
+        <div className="report-recent-header-below" style={headerBelowStyle}>
           <div className="report-recent-title">直近10回の結果</div>
           <select value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="指標選択">
             {TASKS.map((t) => (
@@ -137,7 +171,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
             const y = yForValue(val);
             return (
               <g key={val}>
-                <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.72)" strokeWidth="1" />
+                <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.22)" strokeWidth="1" />
                 <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="central">
                   {val}
                 </text>
@@ -153,7 +187,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
           </svg>
         </div>
 
-        <div className="report-recent-header-below">
+        <div className="report-recent-header-below" style={headerBelowStyle}>
           <div className="report-recent-title">直近10回の結果</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <select value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="指標選択">
@@ -175,11 +209,6 @@ function RecentResults({ reportData, reportLoading, reportError }) {
     return { x, y, v };
   });
 
-  const linePath = points.reduce((acc, p) => {
-    if (!acc) return `M ${p.x} ${p.y}`;
-    return `${acc} L ${p.x} ${p.y}`;
-  }, "");
-
   return (
       <>
         <div className="report-recent">
@@ -188,7 +217,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
           const y = yForValue(val);
           return (
             <g key={val}>
-              <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.72)" strokeWidth="1" />
+              <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.22)" strokeWidth="1" />
                 <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="central">
                 {val}
               </text>
@@ -202,10 +231,32 @@ function RecentResults({ reportData, reportLoading, reportError }) {
             </text>
           ))}
 
-        {linePath && <path d={linePath} fill="none" stroke="#cf1f1f" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
+        {points.length > 1 && points.slice(1, Math.max(visibleCount, 1)).map((point, i) => {
+          const prev = points[i];
+          const segmentLength = Math.hypot(point.x - prev.x, point.y - prev.y);
+          return (
+            <line
+              key={`segment-${i}`}
+              className="report-recent-segment"
+              x1={prev.x}
+              y1={prev.y}
+              x2={point.x}
+              y2={point.y}
+              stroke="#cf1f1f"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              style={{
+                "--segment-length": `${segmentLength}px`,
+                strokeDasharray: segmentLength,
+                strokeDashoffset: segmentLength,
+              }}
+            />
+          );
+        })}
 
-        {points.map((p, i) => (
-          <g key={i}>
+        {points.slice(0, Math.max(visibleCount, 1)).map((p, i) => (
+          <g key={i} className="report-recent-point">
             <text x={p.x} y={p.y - 8} fill="#cf1f1f" fontSize="11" textAnchor="middle" dominantBaseline="alphabetic">{Number.isInteger(p.v) ? String(p.v) : p.v.toFixed(1)}</text>
             <circle cx={p.x} cy={p.y} r="4" fill="#cf1f1f" stroke="#ffffff" strokeWidth="1" />
           </g>
@@ -213,7 +264,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
         </svg>
       </div>
 
-      <div className="report-recent-header-below">
+      <div className="report-recent-header-below" style={headerBelowStyle}>
         <div className="report-recent-title">直近10回の結果</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <select value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="指標選択">
