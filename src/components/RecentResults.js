@@ -69,7 +69,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
             return (
               <g key={val}>
                 <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.72)" strokeWidth="1" />
-                <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="middle">
+                <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="central">
                   {val}
                 </text>
               </g>
@@ -138,7 +138,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
             return (
               <g key={val}>
                 <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.72)" strokeWidth="1" />
-                <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="middle">
+                <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="central">
                   {val}
                 </text>
               </g>
@@ -189,7 +189,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
           return (
             <g key={val}>
               <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.72)" strokeWidth="1" />
-                <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="middle">
+                <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="central">
                 {val}
               </text>
             </g>

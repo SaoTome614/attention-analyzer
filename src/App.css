@@ -336,6 +336,7 @@
   --report-stage-height: min(68vh, 560px);
   --report-chart-size: min(420px, 32vw);
   --report-reaction-label-offset: calc(var(--report-chart-size) * 0.4166667);
+  --report-recent-chart-offset-y: 44px;
   --task-header-offset: 24px;
   --task-actions-offset: 24px;
 }
@@ -391,7 +392,7 @@
   position: absolute;
   left: 75%;
   top: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, calc(-50% + var(--report-recent-chart-offset-y)));
   width: 480px;
 }
 
