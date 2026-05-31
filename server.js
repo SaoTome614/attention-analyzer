@@ -69,14 +69,14 @@ app.post('/api/task-result', async (req, res) => {
 });
 
 app.get('/api/report-data', async (req, res) => {
-  const { username } = req.query;
+  const { username, fatigueLevel } = req.query;
 
   if (!username || !String(username).trim()) {
     return res.status(400).json({ error: 'username is required' });
   }
 
   try {
-    const result = await getReportDataFromSheets(String(username).trim());
+    const result = await getReportDataFromSheets(String(username).trim(), fatigueLevel);
     // Heuristic rescaling for legacy small-scale representative values
     try {
       const tasks = result?.tasks || {};

@@ -16,7 +16,13 @@ const REPORT_TASKS = [
   { key: "sustained_attention", label: "持続性注意", emoji: "⏳" }
 ];
 
+const REPORT_VIEW_MODES = {
+  overall: "overall",
+  fatigue: "fatigue"
+};
+
 const USERNAME_STORAGE_KEY = "attention-analyzer.username";
+const FATIGUE_STORAGE_KEY = "attention-analyzer.fatigue";
 
 function getStoredUsername() {
   if (typeof window === "undefined") {
@@ -24,6 +30,15 @@ function getStoredUsername() {
   }
 
   return window.localStorage.getItem(USERNAME_STORAGE_KEY)?.trim() || "";
+}
+
+function getStoredFatigueLevel(defaultValue) {
+  if (typeof window === "undefined") {
+    return defaultValue;
+  }
+
+  const value = Number(window.localStorage.getItem(FATIGUE_STORAGE_KEY));
+  return Number.isInteger(value) && value >= 1 && value <= 5 ? value : defaultValue;
 }
 
 function clampScore(value) {
@@ -246,6 +261,49 @@ function ReportRadarChart({ reportByTask, reportData, reportLoading, reportError
     </svg>
   );
 }
+
+function ReportControls({ reportViewMode, setReportViewMode, reportFatigueLevel, setReportFatigueLevel }) {
+  return (
+    <div className="report-filter-panel" role="radiogroup" aria-label="レポート表示条件">
+      <label className="report-filter-option">
+        <input
+          type="radio"
+          name="report-view-mode"
+          value={REPORT_VIEW_MODES.overall}
+          checked={reportViewMode === REPORT_VIEW_MODES.overall}
+          onChange={() => setReportViewMode(REPORT_VIEW_MODES.overall)}
+        />
+        <span>総合</span>
+      </label>
+      <label className="report-filter-option report-filter-option-fatigue">
+        <input
+          type="radio"
+          name="report-view-mode"
+          value={REPORT_VIEW_MODES.fatigue}
+          checked={reportViewMode === REPORT_VIEW_MODES.fatigue}
+          onChange={() => setReportViewMode(REPORT_VIEW_MODES.fatigue)}
+        />
+        <span>疲労度</span>
+        <select
+          className="report-fatigue-input"
+          value={reportFatigueLevel}
+          onChange={(event) => {
+            const nextValue = Number(event.target.value);
+            setReportFatigueLevel(Math.min(5, Math.max(1, nextValue)));
+          }}
+          disabled={reportViewMode !== REPORT_VIEW_MODES.fatigue}
+          aria-label="疲労度を1から5で選択"
+        >
+          <option value={1}>1</option>
+          <option value={2}>2</option>
+          <option value={3}>3</option>
+          <option value={4}>4</option>
+          <option value={5}>5</option>
+        </select>
+      </label>
+    </div>
+  );
+}
  
 
 function App() {
@@ -302,15 +360,10 @@ function App() {
   const [reportData, setReportData] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState("");
-  const FATIGUE_STORAGE_KEY = "attention-analyzer.fatigue";
+  const [reportViewMode, setReportViewMode] = useState(REPORT_VIEW_MODES.overall);
+  const [reportFatigueLevel, setReportFatigueLevel] = useState(() => getStoredFatigueLevel(1));
   const [fatigueLevel, setFatigueLevelRaw] = useState(() => {
-    try {
-      if (typeof window === "undefined") return 0;
-      const v = Number(window.localStorage.getItem(FATIGUE_STORAGE_KEY));
-      return Number.isInteger(v) && v >= 1 && v <= 5 ? v : 0;
-    } catch (e) {
-      return 0;
-    }
+    return getStoredFatigueLevel(0);
   });
   const setFatigueLevel = (n) => {
     setFatigueLevelRaw(n);
@@ -384,7 +437,7 @@ function App() {
   }, [authUser?.uid, isDashboardPage, isReportPage]);
 
   useEffect(() => {
-    if (!(isReportPage || isDashboardPage) || !resolvedUsername) {
+    if (!isReportPage || !resolvedUsername) {
       return undefined;
     }
 
@@ -397,7 +450,14 @@ function App() {
         setReportData(null);
 
         const backendUrl = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
-        const response = await fetch(`${backendUrl}/api/report-data?username=${encodeURIComponent(resolvedUsername)}`);
+        const reportUrl = new URL(`${backendUrl}/api/report-data`);
+        reportUrl.searchParams.set("username", resolvedUsername);
+
+        if (reportViewMode === REPORT_VIEW_MODES.fatigue) {
+          reportUrl.searchParams.set("fatigueLevel", String(reportFatigueLevel));
+        }
+
+        const response = await fetch(reportUrl.toString());
 
         if (!response.ok) {
           throw new Error(await response.text());
@@ -430,7 +490,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [isReportPage, isDashboardPage, resolvedUsername]);
+  }, [isReportPage, reportFatigueLevel, reportViewMode, resolvedUsername]);
 
   const normalizeTwoDigitInput = (value) => {
     const digits = value.replace(/\D/g, "");
@@ -815,8 +875,12 @@ function App() {
             <div className="report-chart-panel">
               <ReportRadarChart reportByTask={reportByTask} reportData={reportData} reportLoading={reportLoading} reportError={reportError} />
             </div>
-
-            
+            <ReportControls
+              reportViewMode={reportViewMode}
+              setReportViewMode={setReportViewMode}
+              reportFatigueLevel={reportFatigueLevel}
+              setReportFatigueLevel={setReportFatigueLevel}
+            />
           </div>
         </div>
 

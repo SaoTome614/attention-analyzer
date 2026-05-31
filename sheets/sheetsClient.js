@@ -96,12 +96,17 @@ async function saveTaskResultToSheets({ username, taskType, metrics }) {
   return result;
 }
 
-async function getReportDataFromSheets(username) {
+async function getReportDataFromSheets(username, fatigueLevel) {
   const appsScriptUrl = getAppsScriptUrl();
 
   const url = new URL(appsScriptUrl);
   url.searchParams.set('action', 'reportData');
   url.searchParams.set('username', username);
+
+  const parsedFatigueLevel = Number(fatigueLevel);
+  if (Number.isInteger(parsedFatigueLevel) && parsedFatigueLevel >= 1 && parsedFatigueLevel <= 5) {
+    url.searchParams.set('fatigueLevel', String(parsedFatigueLevel));
+  }
 
   const response = await fetch(url.toString(), {
     method: 'GET'

@@ -158,30 +158,32 @@ function handleSaveTaskResult(data) {
 
 function handleReportData(data) {
   const username = String(data.username || "").trim();
+  const fatigueLevel = normalizeFatigueLevel(data.fatigueLevel);
   if (!username) return jsonResponse({ error: "username is required" });
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const taskConfigs = [
-    { taskType: "reaction_speed", sheetName: "reaction_speed", representativeRowOffset: 1, step: 3 },
-    { taskType: "inhibitory_control", sheetName: "inhibitory_control", representativeRowOffset: 2, step: 4 },
-    { taskType: "sustained_attention", sheetName: "sustained_attention", representativeRowOffset: 2, step: 4 },
-    { taskType: "multi_task", sheetName: "multi_task", representativeRowOffset: 2, step: 4 }
+    { taskType: "reaction_speed", sheetName: "reaction_speed", representativeRowOffset: 1, fatigueRowOffset: 2, step: 3 },
+    { taskType: "inhibitory_control", sheetName: "inhibitory_control", representativeRowOffset: 2, fatigueRowOffset: 3, step: 4 },
+    { taskType: "sustained_attention", sheetName: "sustained_attention", representativeRowOffset: 2, fatigueRowOffset: 3, step: 4 },
+    { taskType: "multi_task", sheetName: "multi_task", representativeRowOffset: 2, fatigueRowOffset: 3, step: 4 }
   ];
 
   const tasks = {};
   for (const config of taskConfigs) {
     const sheet = ss.getSheetByName(config.sheetName);
-    tasks[config.taskType] = buildReportTaskData(sheet, username, config);
+    tasks[config.taskType] = buildReportTaskData(sheet, username, config, fatigueLevel);
   }
 
   return jsonResponse({
     success: true,
     username,
+    fatigueLevel: fatigueLevel === null ? "overall" : fatigueLevel,
     tasks
   });
 }
 
-function buildReportTaskData(sheet, username, config) {
+function buildReportTaskData(sheet, username, config, fatigueLevel) {
   if (!sheet) {
     return {
       userAverage: "",
@@ -197,13 +199,11 @@ function buildReportTaskData(sheet, username, config) {
   const valueWidth = Math.max(lastColumn - 1, 0);
   const userRow = findUserRowForReport(sheet, username, config.step);
 
-  const representativeRow = userRow > 0 ? userRow + config.representativeRowOffset : -1;
-  const userAbsolute = representativeRow > 0
-    ? averageNumericRow(sheet, representativeRow, valueWidth)
-    : "";
-  const userSampleCount = representativeRow > 0
-    ? countNumericRow(sheet, representativeRow, valueWidth)
-    : 0;
+  const userValues = userRow > 0
+    ? collectRepresentativeValuesForFatigue(sheet, userRow, config, valueWidth, fatigueLevel)
+    : [];
+  const userAbsolute = userValues.length ? averageList(userValues) : "";
+  const userSampleCount = userValues.length;
 
   const userAverages = [];
   const lastRow = Math.max(sheet.getLastRow(), 2);
@@ -213,10 +213,10 @@ function buildReportTaskData(sheet, username, config) {
       continue;
     }
 
-    const absScore = averageNumericRow(sheet, row + config.representativeRowOffset, valueWidth);
+    const absScore = collectRepresentativeValuesForFatigue(sheet, row, config, valueWidth, fatigueLevel);
 
-    if (absScore !== "") {
-      userAverages.push(absScore);
+    if (absScore.length) {
+      userAverages.push.apply(userAverages, absScore);
     }
   }
 
@@ -268,6 +268,39 @@ function buildReportTaskData(sheet, username, config) {
     deviationScore,
     sampleCount: userSampleCount
   };
+}
+
+function collectRepresentativeValuesForFatigue(sheet, userRow, config, width, fatigueLevel) {
+  const representativeRow = userRow > 0 ? userRow + config.representativeRowOffset : -1;
+  const fatigueRow = userRow > 0 ? userRow + config.fatigueRowOffset : -1;
+
+  if (representativeRow < 1 || representativeRow > sheet.getMaxRows() || width <= 0) {
+    return [];
+  }
+
+  const representativeValues = sheet.getRange(representativeRow, 2, 1, width).getValues()[0];
+  const fatigueValues = fatigueRow > 0 && fatigueRow <= sheet.getMaxRows()
+    ? sheet.getRange(fatigueRow, 2, 1, width).getValues()[0]
+    : [];
+
+  const results = [];
+  for (let index = 0; index < representativeValues.length; index += 1) {
+    const representativeValue = toNumber(representativeValues[index]);
+    if (representativeValue === "") {
+      continue;
+    }
+
+    if (fatigueLevel !== null) {
+      const storedFatigue = toNumber(fatigueValues[index]);
+      if (storedFatigue === "" || Number(storedFatigue) !== fatigueLevel) {
+        continue;
+      }
+    }
+
+    results.push(Number(representativeValue));
+  }
+
+  return results;
 }
 
 function countNumericRow(sheet, row, width) {
@@ -415,6 +448,11 @@ function toNumber(value) {
   if (s === "") return "";
   const n = Number(s);
   return isFinite(n) ? n : "";
+}
+
+function normalizeFatigueLevel(value) {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 5 ? parsed : null;
 }
 
 function normalizeBlank(value) {
