@@ -8,6 +8,7 @@ import ReactionSpeed from "./tasks/ReactionSpeed";
 import InhibitoryControl from "./tasks/InhibitoryControl";
 import SustainedAttention from "./tasks/SustainedAttention";
 import MultiTask from "./tasks/MultiTask";
+import RecentResults from "./components/RecentResults";
 
 const REPORT_TASKS = [
   { key: "reaction_speed", label: "反応速度", emoji: "⚡" },
@@ -359,6 +360,23 @@ function App() {
   const [dashboardUsername, setDashboardUsername] = useState("");
   const [reportData, setReportData] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
+  useEffect(() => {
+    if (!isReportPage) return;
+    const updateHeaderPosition = () => {
+      const filter = document.querySelector('.report-filter-panel');
+      const header = document.querySelector('.report-frame .report-recent-header-below');
+      const frame = document.querySelector('.report-frame');
+      if (!filter || !header || !frame) return;
+      const filterRect = filter.getBoundingClientRect();
+      const frameRect = frame.getBoundingClientRect();
+      const headerRect = header.getBoundingClientRect();
+      const top = filterRect.top - frameRect.top + (filterRect.height - headerRect.height) / 2;
+      header.style.top = `${Math.round(top)}px`;
+    };
+    updateHeaderPosition();
+    window.addEventListener('resize', updateHeaderPosition);
+    return () => window.removeEventListener('resize', updateHeaderPosition);
+  }, [isReportPage, reportLoading]);
   const [reportError, setReportError] = useState("");
   const [reportViewMode, setReportViewMode] = useState(REPORT_VIEW_MODES.overall);
   const [reportFatigueLevel, setReportFatigueLevel] = useState(() => getStoredFatigueLevel(1));
@@ -874,13 +892,16 @@ function App() {
           <div className="report-frame-body">
             <div className="report-chart-panel">
               <ReportRadarChart reportByTask={reportByTask} reportData={reportData} reportLoading={reportLoading} reportError={reportError} />
+              <ReportControls
+                reportViewMode={reportViewMode}
+                setReportViewMode={setReportViewMode}
+                reportFatigueLevel={reportFatigueLevel}
+                setReportFatigueLevel={setReportFatigueLevel}
+              />
             </div>
-            <ReportControls
-              reportViewMode={reportViewMode}
-              setReportViewMode={setReportViewMode}
-              reportFatigueLevel={reportFatigueLevel}
-              setReportFatigueLevel={setReportFatigueLevel}
-            />
+            <div className="report-recent-panel">
+              <RecentResults reportData={reportData} reportLoading={reportLoading} reportError={reportError} />
+            </div>
           </div>
         </div>
 

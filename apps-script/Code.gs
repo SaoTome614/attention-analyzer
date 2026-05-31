@@ -258,6 +258,30 @@ function buildReportTaskData(sheet, username, config, fatigueLevel) {
   const deviationScore = userAbsolute === "" || populationMean === ""
     ? ""
     : round1(populationStdDev === 0 ? 50 : 50 + (10 * (userAbsolute - populationMean) / populationStdDev));
+  // Prepare recent values (last up to 10 representative values), scaled same as above
+  let recent = [];
+  try {
+    const lastVals = userValues.slice(-10);
+
+    // determine scale factor using same heuristic as above
+    const observed2 = [];
+    if (userAbsolute !== "") observed2.push(Number(userAbsolute));
+    if (populationMean !== "") observed2.push(Number(populationMean));
+    if (userAverages.length) observed2.push(...userAverages.map(Number));
+
+    const maxObserved2 = observed2.length ? Math.max.apply(null, observed2) : 0;
+    let factor = 1;
+    if (maxObserved2 <= 1 && maxObserved2 > 0) factor = 100;
+    else if (maxObserved2 <= 10 && maxObserved2 > 0) factor = 10;
+
+    recent = lastVals.map((v) => {
+      const n = Number(v);
+      if (!isFinite(n)) return null;
+      return round1(clamp(n * factor, 0, 100));
+    }).filter((v) => v !== null);
+  } catch (e) {
+    recent = [];
+  }
 
   return {
     // userAverage is now the absolute score (0-100)
@@ -266,7 +290,8 @@ function buildReportTaskData(sheet, username, config, fatigueLevel) {
     populationMean: scaledPopulationMean === "" ? "" : round1(scaledPopulationMean),
     populationStdDev: round1(scaledPopulationStdDev),
     deviationScore,
-    sampleCount: userSampleCount
+    sampleCount: userSampleCount,
+    recent: recent
   };
 }
 
