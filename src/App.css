@@ -409,6 +409,21 @@
 .report-recent { position: relative; }
 .report-recent select { position: relative; z-index: 3; pointer-events: auto; }
 
+.report-recent-profile-title {
+  position: absolute;
+  left: 50%;
+  top: -94px;
+  transform: translateX(-50%);
+  width: 100%;
+  font-size: 24px;
+  font-weight: 625;
+  line-height: 1;
+  color: #2f3a55;
+  text-align: center;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+
 .report-recent-header-below select,
 .report-recent .report-recent-header-below select {
   width: 100px;

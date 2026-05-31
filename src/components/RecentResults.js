@@ -7,7 +7,7 @@ const TASKS = [
   { key: "sustained_attention", label: "持続性注意" }
 ];
 
-function RecentResults({ reportData, reportLoading, reportError }) {
+function RecentResults({ reportData, reportLoading, reportError, reportUsername }) {
   const [metric, setMetric] = useState("reaction_speed");
   const [visibleCount, setVisibleCount] = useState(0);
 
@@ -39,6 +39,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
   const padding = { top: 20, right: 10, bottom: 28, left: 60 };
   const plotW = width - padding.left - padding.right;
   const plotH = height - padding.top - padding.bottom;
+  const profileTitle = `${reportUsername || "ユーザー"}の注意プロファイル`;
   const headerBelowStyle = {
     position: "absolute",
     left: "75%",
@@ -96,6 +97,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
     return (
       <>
         <div className="report-recent">
+          <div className="report-recent-profile-title">{profileTitle}</div>
           <svg className="recent-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-label="直近10回の結果チャート">
           {/* axis grid */}
           {([100, 75, 50, 25, 0]).map((val) => {
@@ -166,6 +168,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
     return (
       <>
         <div className="report-recent">
+          <div className="report-recent-profile-title">{profileTitle}</div>
           <svg className="recent-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-label="直近の結果チャート">
           {([100, 75, 50, 25, 0]).map((val) => {
             const y = yForValue(val);
@@ -212,6 +215,7 @@ function RecentResults({ reportData, reportLoading, reportError }) {
   return (
       <>
         <div className="report-recent">
+          <div className="report-recent-profile-title">{profileTitle}</div>
           <svg className="recent-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-label="直近の結果チャート">
         {([100, 75, 50, 25, 0]).map((val) => {
           const y = yForValue(val);

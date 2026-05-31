@@ -292,7 +292,6 @@ function ReportControls({ reportViewMode, setReportViewMode, reportFatigueLevel,
             const nextValue = Number(event.target.value);
             setReportFatigueLevel(Math.min(5, Math.max(1, nextValue)));
           }}
-          disabled={reportViewMode !== REPORT_VIEW_MODES.fatigue}
           aria-label="疲労度を1から5で選択"
         >
           <option value={1}>1</option>
@@ -358,8 +357,12 @@ function App() {
   const [authUser, setAuthUser] = useState(auth.currentUser);
   const [protectedPageReady, setProtectedPageReady] = useState(!isProtectedPage);
   const [dashboardUsername, setDashboardUsername] = useState("");
-  const [reportData, setReportData] = useState(null);
-  const [reportLoading, setReportLoading] = useState(false);
+  const [reportRadarData, setReportRadarData] = useState(null);
+  const [reportRadarLoading, setReportRadarLoading] = useState(false);
+  const [reportRadarError, setReportRadarError] = useState("");
+  const [reportRecentData, setReportRecentData] = useState(null);
+  const [reportRecentLoading, setReportRecentLoading] = useState(false);
+  const [reportRecentError, setReportRecentError] = useState("");
   useEffect(() => {
     if (!isReportPage) return;
     const updateHeaderPosition = () => {
@@ -377,10 +380,10 @@ function App() {
     updateHeaderPosition();
     window.addEventListener('resize', updateHeaderPosition);
     return () => window.removeEventListener('resize', updateHeaderPosition);
-  }, [isReportPage, reportLoading]);
-  const [reportError, setReportError] = useState("");
+  }, [isReportPage, reportRadarLoading, reportRecentLoading]);
   const [reportViewMode, setReportViewMode] = useState(REPORT_VIEW_MODES.overall);
   const [reportFatigueLevel, setReportFatigueLevel] = useState(() => getStoredFatigueLevel(1));
+  const activeReportFatigueLevel = reportViewMode === REPORT_VIEW_MODES.fatigue ? reportFatigueLevel : null;
   const [fatigueLevel, setFatigueLevelRaw] = useState(() => {
     return getStoredFatigueLevel(0);
   });
@@ -462,18 +465,18 @@ function App() {
 
     let cancelled = false;
 
-    const loadReportData = async () => {
+    const loadRadarData = async () => {
       try {
-        setReportLoading(true);
-        setReportError("");
-        setReportData(null);
+        setReportRadarLoading(true);
+        setReportRadarError("");
+        setReportRadarData(null);
 
         const backendUrl = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
         const reportUrl = new URL(`${backendUrl}/api/report-data`);
         reportUrl.searchParams.set("username", resolvedUsername);
 
-        if (reportViewMode === REPORT_VIEW_MODES.fatigue) {
-          reportUrl.searchParams.set("fatigueLevel", String(reportFatigueLevel));
+        if (activeReportFatigueLevel !== null) {
+          reportUrl.searchParams.set("fatigueLevel", String(activeReportFatigueLevel));
         }
 
         const response = await fetch(reportUrl.toString());
@@ -489,27 +492,75 @@ function App() {
             console.debug("[REPORT_PAYLOAD]", payload.result);
           } catch (e) {}
 
-          setReportData(payload.result);
+          setReportRadarData(payload.result);
         }
       } catch (error) {
         if (!cancelled) {
-          setReportError("レポートデータの取得に失敗しました");
-          setReportData(null);
-          console.error("レポート取得失敗:", error);
+          setReportRadarError("レーダーチャートの取得に失敗しました");
+          setReportRadarData(null);
+          console.error("レポート取得失敗(レーダー):", error);
         }
       } finally {
         if (!cancelled) {
-          setReportLoading(false);
+          setReportRadarLoading(false);
         }
       }
     };
 
-    loadReportData();
+    loadRadarData();
 
     return () => {
       cancelled = true;
     };
-  }, [isReportPage, reportFatigueLevel, reportViewMode, resolvedUsername]);
+  }, [isReportPage, activeReportFatigueLevel, resolvedUsername]);
+
+  useEffect(() => {
+    if (!isReportPage || !resolvedUsername) {
+      return undefined;
+    }
+
+    let cancelled = false;
+
+    const loadRecentData = async () => {
+      try {
+        setReportRecentLoading(true);
+        setReportRecentError("");
+        setReportRecentData(null);
+
+        const backendUrl = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
+        const reportUrl = new URL(`${backendUrl}/api/report-data`);
+        reportUrl.searchParams.set("username", resolvedUsername);
+
+        const response = await fetch(reportUrl.toString());
+
+        if (!response.ok) {
+          throw new Error(await response.text());
+        }
+
+        const payload = await response.json();
+
+        if (!cancelled) {
+          setReportRecentData(payload.result);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setReportRecentError("直近10回の結果の取得に失敗しました");
+          setReportRecentData(null);
+          console.error("レポート取得失敗(直近10回):", error);
+        }
+      } finally {
+        if (!cancelled) {
+          setReportRecentLoading(false);
+        }
+      }
+    };
+
+    loadRecentData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isReportPage, resolvedUsername]);
 
   const normalizeTwoDigitInput = (value) => {
     const digits = value.replace(/\D/g, "");
@@ -883,7 +934,7 @@ function App() {
       return null;
     }
 
-    const reportByTask = reportData?.tasks || {};
+    const reportByTask = reportRadarData?.tasks || {};
 
     return (
       <div className="app-container task-page-container report-page-container">
@@ -892,7 +943,7 @@ function App() {
         <div className="task-frame report-frame" aria-label="レポート表示エリア">
           <div className="report-frame-body">
             <div className="report-chart-panel">
-              <ReportRadarChart reportByTask={reportByTask} reportData={reportData} reportLoading={reportLoading} reportError={reportError} />
+              <ReportRadarChart reportByTask={reportByTask} reportData={reportRadarData} reportLoading={reportRadarLoading} reportError={reportRadarError} />
               <ReportControls
                 reportViewMode={reportViewMode}
                 setReportViewMode={setReportViewMode}
@@ -901,7 +952,7 @@ function App() {
               />
             </div>
             <div className="report-recent-panel">
-              <RecentResults reportData={reportData} reportLoading={reportLoading} reportError={reportError} />
+              <RecentResults reportData={reportRecentData} reportLoading={reportRecentLoading} reportError={reportRecentError} reportUsername={resolvedUsername} />
             </div>
           </div>
         </div>
