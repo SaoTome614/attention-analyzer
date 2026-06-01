@@ -335,6 +335,11 @@
   --report-stage-width: min(920px, 92vw);
   --report-stage-height: min(68vh, 560px);
   --report-chart-size: min(420px, 32vw);
+  --report-recent-width: min(480px, 32vw);
+  --report-recent-height: calc(var(--report-recent-width) * 0.5);
+  --report-recent-center-x: 75%;
+  --report-recent-center-y: calc((var(--report-frame-height) / 2) + var(--report-recent-chart-offset-y));
+  --report-recent-controls-gap: 37.5px;
   --report-reaction-label-offset: calc(var(--report-chart-size) * 0.4166667);
   --report-recent-chart-offset-y: 44px;
   --task-header-offset: 24px;
@@ -390,17 +395,17 @@
 
 .report-frame .report-recent {
   position: absolute;
-  left: 75%;
-  top: 50%;
-  transform: translate(-50%, calc(-50% + var(--report-recent-chart-offset-y)));
-  width: min(480px, 32vw);
+  left: var(--report-recent-center-x);
+  top: var(--report-recent-center-y);
+  transform: translate(-50%, -50%);
+  width: var(--report-recent-width);
   max-width: 480px;
 }
 
 .report-frame .report-recent-header-below {
   position: absolute;
-  left: 50%;
-  top: calc(50% + 120px + 13px);
+  left: var(--report-recent-center-x);
+  top: calc(var(--report-recent-center-y) + (var(--report-recent-height) / 2) + var(--report-recent-controls-gap));
   transform: translateX(-50%);
   display: flex;
   gap: 15px;
@@ -413,8 +418,8 @@
 .report-recent-profile-title {
   position: absolute;
   left: 50%;
-  top: -94px;
-  transform: translateX(-50%);
+  top: calc(-1 * ((var(--report-recent-center-y) - (var(--report-recent-height) / 2)) / 2));
+  transform: translate(-50%, -50%);
   width: 100%;
   font-size: 24px;
   font-weight: 625;
@@ -422,6 +427,7 @@
   color: #2f3a55;
   text-align: center;
   letter-spacing: 0;
+  white-space: nowrap;
   pointer-events: none;
 }
 
@@ -451,12 +457,12 @@
   font-size: 15px;
   font-weight: 400;
   color: #2f3a55;
-  line-height: 9.5;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
   min-height: 30px;
   white-space: nowrap;
-  margin-left: 590px;
+  margin-left: 0;
 }
 
 .recent-chart {
@@ -1509,6 +1515,15 @@
   left: 50% !important;
   top: 50% !important;
   transform: translate(-50%, -50%) !important;
+}
+
+@media (max-width: 1100px) {
+  .report-recent-profile-title {
+    font-size: clamp(15px, calc(min(480px, 32vw) * 0.062), 22px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 @media (max-width: 560px) {

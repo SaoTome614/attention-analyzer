@@ -66,7 +66,7 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
   const headerBelow = (
     <div
       className="report-recent-header-below"
-      style={{ width: "100%", display: "flex", gap: "15px", alignItems: "center", justifyContent: "center", marginTop: "12px" }}
+      style={{ width: "100%", display: "flex", gap: "15px", alignItems: "center", justifyContent: "center" }}
     >
       <div className="report-recent-title">直近10回の結果</div>
       <select value={metric} onChange={(event) => setMetric(event.target.value)} aria-label="指標選択">
