@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import "./App.css";
 import { auth, db } from "./firebase";
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, reload, signOut } from "firebase/auth";
@@ -24,6 +24,7 @@ const REPORT_VIEW_MODES = {
 
 const USERNAME_STORAGE_KEY = "attention-analyzer.username";
 const FATIGUE_STORAGE_KEY = "attention-analyzer.fatigue";
+const DASHBOARD_FATIGUE_STORAGE_KEY = "attention-analyzer.dashboard-fatigue";
 
 function getStoredUsername() {
   if (typeof window === "undefined") {
@@ -39,6 +40,15 @@ function getStoredFatigueLevel(defaultValue) {
   }
 
   const value = Number(window.localStorage.getItem(FATIGUE_STORAGE_KEY));
+  return Number.isInteger(value) && value >= 1 && value <= 5 ? value : defaultValue;
+}
+
+function getStoredDashboardFatigueLevel(defaultValue) {
+  if (typeof window === "undefined") {
+    return defaultValue;
+  }
+
+  const value = Number(window.sessionStorage.getItem(DASHBOARD_FATIGUE_STORAGE_KEY));
   return Number.isInteger(value) && value >= 1 && value <= 5 ? value : defaultValue;
 }
 
@@ -363,6 +373,7 @@ function App() {
   const [reportRecentData, setReportRecentData] = useState(null);
   const [reportRecentLoading, setReportRecentLoading] = useState(false);
   const [reportRecentError, setReportRecentError] = useState("");
+  const authUserUidRef = useRef(auth.currentUser?.uid || null);
   useEffect(() => {
     if (!isReportPage) return;
 
@@ -408,18 +419,17 @@ function App() {
   const [reportViewMode, setReportViewMode] = useState(REPORT_VIEW_MODES.overall);
   const [reportFatigueLevel, setReportFatigueLevel] = useState(() => getStoredFatigueLevel(1));
   const activeReportFatigueLevel = reportViewMode === REPORT_VIEW_MODES.fatigue ? reportFatigueLevel : null;
-  const [fatigueLevel, setFatigueLevelRaw] = useState(() => {
-    return getStoredFatigueLevel(0);
-  });
+  const [fatigueLevel, setFatigueLevelRaw] = useState(() => getStoredDashboardFatigueLevel(0));
   const setFatigueLevel = (n) => {
     setFatigueLevelRaw(n);
+
     try {
       if (typeof window === "undefined") return;
-      if (n === 0) window.localStorage.removeItem(FATIGUE_STORAGE_KEY);
-      else window.localStorage.setItem(FATIGUE_STORAGE_KEY, String(n));
+      if (n === 0) window.sessionStorage.removeItem(DASHBOARD_FATIGUE_STORAGE_KEY);
+      else window.sessionStorage.setItem(DASHBOARD_FATIGUE_STORAGE_KEY, String(n));
     } catch (e) {}
   };
-  const authFallbackUsername = getStoredUsername() || authUser?.displayName?.trim() || authUser?.email?.split("@")[0]?.trim() || "";
+  const authFallbackUsername = authUser?.displayName?.trim() || authUser?.email?.split("@")[0]?.trim() || getStoredUsername() || "";
   const resolvedUsername = dashboardUsername || authFallbackUsername;
   const dashboardUserName = resolvedUsername || "ユーザー";
 
@@ -436,6 +446,20 @@ function App() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      const nextUid = user?.uid || null;
+      const previousUid = authUserUidRef.current;
+
+      if (previousUid && previousUid !== nextUid) {
+        setDashboardUsername("");
+        window.sessionStorage.removeItem(DASHBOARD_FATIGUE_STORAGE_KEY);
+        setFatigueLevelRaw(0);
+      } else if (previousUid && nextUid === null) {
+        setDashboardUsername("");
+        window.sessionStorage.removeItem(DASHBOARD_FATIGUE_STORAGE_KEY);
+        setFatigueLevelRaw(0);
+      }
+
+      authUserUidRef.current = nextUid;
       setAuthUser(user);
 
       if (user) {
@@ -787,6 +811,7 @@ function App() {
     setIsLoggingOut(true);
 
     try {
+      window.sessionStorage.removeItem(DASHBOARD_FATIGUE_STORAGE_KEY);
       void signOut(auth);
     } catch (error) {
       console.error("ログアウト失敗:", error);
