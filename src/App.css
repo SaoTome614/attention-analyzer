@@ -398,7 +398,7 @@
 
 .report-frame .report-recent-header-below {
   position: absolute;
-  left: 75%;
+  left: 50%;
   top: calc(50% + 120px + 13px);
   transform: translateX(-50%);
   display: flex;
@@ -435,7 +435,7 @@
 }
 
 .report-frame .report-recent-header-below {
-  visibility: hidden;
+  visibility: visible;
 }
 
 .report-recent-header {
@@ -1096,15 +1096,36 @@
   align-items: center;
   gap: 12px;
 }
+
 .fatigue-end {
   font-size: 14px;
   color: #243045;
   min-width: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   text-align: center;
 }
 
-.fatigue-end.fatigue-low { position: relative; top: 1px; }
-.fatigue-end.fatigue-high { position: relative; top: 0.5px; }
+.fatigue-end.fatigue-low,
+.fatigue-end.fatigue-high {
+  position: static;
+  top: auto;
+}
+
+.fatigue-end span {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+
+.fatigue-emoji {
+  font-size: 18px;
+  line-height: 1;
+  position: static;
+  top: auto;
+}
 .fatigue-boxes {
   display: flex;
   gap: 8px;
