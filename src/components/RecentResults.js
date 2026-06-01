@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef } from "react";
 
 const TASKS = [
   { key: "reaction_speed", label: "反応速度" },
@@ -33,9 +33,33 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
 
   const N = samples.length;
   const TICKS = 10;
-  const width = 480;
-  const height = 240;
+  const containerRef = useRef(null);
+  const [size, setSize] = useState({ width: 480, height: 240 });
+
   const padding = { top: 20, right: 10, bottom: 28, left: 60 };
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+
+    function updateSize() {
+      const clientW = Math.max(200, Math.min(480, Math.floor(el.clientWidth || 480)));
+      const clientH = Math.round(clientW * 0.5);
+      setSize({ width: clientW, height: clientH });
+    }
+
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    window.addEventListener("resize", updateSize);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", updateSize);
+    };
+  }, []);
+
+  const width = size.width;
+  const height = size.height;
   const plotW = width - padding.left - padding.right;
   const plotH = height - padding.top - padding.bottom;
   const profileTitle = `${reportUsername || "ユーザー"}の注意プロファイル`;
@@ -134,9 +158,9 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
   if (reportLoading || reportData === null) {
     return (
       <>
-        <div className="report-recent">
+        <div className="report-recent" ref={containerRef}>
           <div className="report-recent-profile-title">{profileTitle}</div>
-          <svg className="recent-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-label="直近10回の結果チャート">
+          <svg className="recent-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" aria-label="直近10回の結果チャート">
             {renderGrid()}
             {renderBadge(hasFailedToLoad ? "読み込み失敗" : "結果を読み込み中...")}
           </svg>
@@ -149,9 +173,9 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
   if (N === 0) {
     return (
       <>
-        <div className="report-recent">
+        <div className="report-recent" ref={containerRef}>
           <div className="report-recent-profile-title">{profileTitle}</div>
-          <svg className="recent-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-label="直近の結果チャート">
+          <svg className="recent-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" aria-label="直近の結果チャート">
             {renderGrid()}
             {renderBadge("読み込み失敗")}
           </svg>
@@ -169,9 +193,9 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
 
   return (
     <>
-      <div className="report-recent">
+      <div className="report-recent" ref={containerRef}>
         <div className="report-recent-profile-title">{profileTitle}</div>
-        <svg className="recent-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-label="直近の結果チャート">
+        <svg className="recent-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet" aria-label="直近の結果チャート">
           {renderGrid()}
 
           {points.length > 1 &&

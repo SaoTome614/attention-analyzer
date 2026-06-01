@@ -393,7 +393,8 @@
   left: 75%;
   top: 50%;
   transform: translate(-50%, calc(-50% + var(--report-recent-chart-offset-y)));
-  width: 480px;
+  width: min(480px, 32vw);
+  max-width: 480px;
 }
 
 .report-frame .report-recent-header-below {
