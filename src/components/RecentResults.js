@@ -21,15 +21,14 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
 
     if (!Array.isArray(arr)) arr = [];
 
-    const last = arr.slice(-10);
-
-    return last
-      .map((v) => {
-        if (typeof v === "number") return Math.max(0, Math.min(100, Math.round(v * 10) / 10));
-        if (v && typeof v.value === "number") return Math.max(0, Math.min(100, Math.round(v.value * 10) / 10));
+    return arr
+      .slice(-10)
+      .map((value) => {
+        if (typeof value === "number") return Math.max(0, Math.min(100, Math.round(value * 10) / 10));
+        if (value && typeof value.value === "number") return Math.max(0, Math.min(100, Math.round(value.value * 10) / 10));
         return null;
       })
-      .filter((v) => v !== null);
+      .filter((value) => value !== null);
   }, [reportData, metric]);
 
   const N = samples.length;
@@ -40,15 +39,21 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
   const plotW = width - padding.left - padding.right;
   const plotH = height - padding.top - padding.bottom;
   const profileTitle = `${reportUsername || "ユーザー"}の注意プロファイル`;
-  const headerBelowStyle = {
-    position: "static",
-    width: "100%",
-    display: "flex",
-    gap: "15px",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: "12px"
-  };
+  const headerBelow = (
+    <div
+      className="report-recent-header-below"
+      style={{ width: "100%", display: "flex", gap: "15px", alignItems: "center", justifyContent: "center", marginTop: "12px" }}
+    >
+      <div className="report-recent-title">直近10回の結果</div>
+      <select value={metric} onChange={(event) => setMetric(event.target.value)} aria-label="指標選択">
+        {TASKS.map((task) => (
+          <option key={task.key} value={task.key}>
+            {task.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
   const hasFailedToLoad = Boolean(reportError) || (!reportLoading && N === 0);
 
   useEffect(() => {
@@ -77,12 +82,34 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
     };
   }, [N, metric, reportData, reportLoading, reportError]);
 
-  const xForIndex = (i) => {
+  const xForIndex = (index) => {
     if (TICKS <= 1) return padding.left + plotW / 2;
-    return padding.left + plotW * (i / (TICKS - 1));
+    return padding.left + plotW * (index / (TICKS - 1));
   };
 
-  const yForValue = (v) => padding.top + ((100 - (v ?? 0)) / 100) * plotH;
+  const yForValue = (value) => padding.top + ((100 - (value ?? 0)) / 100) * plotH;
+
+  const renderGrid = () => (
+    <>
+      {([100, 75, 50, 25, 0]).map((value) => {
+        const y = padding.top + ((100 - value) / 100) * plotH;
+        return (
+          <g key={value}>
+            <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.22)" strokeWidth="1" />
+            <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="central">
+              {value}
+            </text>
+          </g>
+        );
+      })}
+
+      {Array.from({ length: TICKS }).map((_, index) => (
+        <text key={`xtick${index}`} x={xForIndex(index)} y={height - 6} fill="#667085" fontSize="11" textAnchor="middle">
+          {index + 1}
+        </text>
+      ))}
+    </>
+  );
 
   const renderBadge = (text) => {
     const approxCharWidth = 10;
@@ -93,12 +120,10 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
     const loadH = valueBoxH + 6;
     const cx = padding.left + plotW / 2;
     const cy = padding.top + plotH / 2;
-    const rx = cx - loadW / 2;
-    const ry = cy - loadH / 2;
 
     return (
-      <g key="loading">
-        <rect x={rx} y={ry} width={loadW} height={loadH} fill="#ffffff" stroke="#ffffff" strokeWidth="1.2" />
+      <g>
+        <rect x={cx - loadW / 2} y={cy - loadH / 2} width={loadW} height={loadH} fill="#ffffff" stroke="#ffffff" strokeWidth="1.2" />
         <text x={cx} y={cy + 1.5} className="report-data-value" style={{ fill: "#cf1f1f" }} textAnchor="middle" dominantBaseline="middle">
           {text}
         </text>
@@ -112,38 +137,11 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
         <div className="report-recent">
           <div className="report-recent-profile-title">{profileTitle}</div>
           <svg className="recent-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-label="直近10回の結果チャート">
-            {([100, 75, 50, 25, 0]).map((val) => {
-              const y = padding.top + ((100 - val) / 100) * plotH;
-              return (
-                <g key={val}>
-                  <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.22)" strokeWidth="1" />
-                  <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="central">
-                    {val}
-                  </text>
-                </g>
-              );
-            })}
-
-            {Array.from({ length: TICKS }).map((_, i) => (
-              <text key={`xtick${i}`} x={xForIndex(i)} y={height - 6} fill="#667085" fontSize="11" textAnchor="middle">
-                {i + 1}
-              </text>
-            ))}
-
+            {renderGrid()}
             {renderBadge(hasFailedToLoad ? "読み込み失敗" : "結果を読み込み中...")}
           </svg>
-
-          <div className="report-recent-header-below" style={headerBelowStyle}>
-            <div className="report-recent-title">直近10回の結果</div>
-            <select value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="指標選択">
-              {TASKS.map((t) => (
-                <option key={t.key} value={t.key}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
+        {headerBelow}
       </>
     );
   }
@@ -154,83 +152,38 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
         <div className="report-recent">
           <div className="report-recent-profile-title">{profileTitle}</div>
           <svg className="recent-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-label="直近の結果チャート">
-            {([100, 75, 50, 25, 0]).map((val) => {
-              const y = yForValue(val);
-              return (
-                <g key={val}>
-                  <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.22)" strokeWidth="1" />
-                  <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="central">
-                    {val}
-                  </text>
-                </g>
-              );
-            })}
-
-            {Array.from({ length: TICKS }).map((_, i) => (
-              <text key={`xtick${i}`} x={xForIndex(i)} y={height - 6} fill="#667085" fontSize="11" textAnchor="middle">
-                {i + 1}
-              </text>
-            ))}
-
+            {renderGrid()}
             {renderBadge("読み込み失敗")}
           </svg>
-
-          <div className="report-recent-header-below" style={headerBelowStyle}>
-            <div className="report-recent-title">直近10回の結果</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <select value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="指標選択">
-                {TASKS.map((t) => (
-                  <option key={t.key} value={t.key}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
         </div>
+        {headerBelow}
       </>
     );
   }
 
-  const points = samples.map((v, i) => {
-    const x = xForIndex(i);
-    const y = yForValue(v);
-    return { x, y, v };
-  });
+  const points = samples.map((value, index) => ({
+    x: xForIndex(index),
+    y: yForValue(value),
+    v: value
+  }));
 
   return (
     <>
       <div className="report-recent">
         <div className="report-recent-profile-title">{profileTitle}</div>
         <svg className="recent-chart" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-label="直近の結果チャート">
-          {([100, 75, 50, 25, 0]).map((val) => {
-            const y = yForValue(val);
-            return (
-              <g key={val}>
-                <line x1={padding.left} x2={width - padding.right} y1={y} y2={y} stroke="rgba(60,118,235,0.22)" strokeWidth="1" />
-                <text x={padding.left - 25} y={y} fill="#667085" fontSize="11" textAnchor="end" dominantBaseline="central">
-                  {val}
-                </text>
-              </g>
-            );
-          })}
-
-          {Array.from({ length: TICKS }).map((_, i) => (
-            <text key={`x${i}`} x={xForIndex(i)} y={height - 6} fill="#667085" fontSize="11" textAnchor="middle">
-              {i + 1}
-            </text>
-          ))}
+          {renderGrid()}
 
           {points.length > 1 &&
-            points.slice(1, Math.max(visibleCount, 1)).map((point, i) => {
-              const prev = points[i];
-              const segmentLength = Math.hypot(point.x - prev.x, point.y - prev.y);
+            points.slice(1, Math.max(visibleCount, 1)).map((point, index) => {
+              const previous = points[index];
+              const segmentLength = Math.hypot(point.x - previous.x, point.y - previous.y);
               return (
                 <line
-                  key={`segment-${i}`}
+                  key={`segment-${index}`}
                   className="report-recent-segment"
-                  x1={prev.x}
-                  y1={prev.y}
+                  x1={previous.x}
+                  y1={previous.y}
                   x2={point.x}
                   y2={point.y}
                   stroke="#cf1f1f"
@@ -246,29 +199,17 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
               );
             })}
 
-          {points.slice(0, Math.max(visibleCount, 1)).map((p, i) => (
-            <g key={i} className="report-recent-point">
-              <text x={p.x} y={p.y - 8} fill="#cf1f1f" fontSize="11" textAnchor="middle" dominantBaseline="alphabetic">
-                {Number.isInteger(p.v) ? String(p.v) : p.v.toFixed(1)}
+          {points.slice(0, Math.max(visibleCount, 1)).map((point, index) => (
+            <g key={index} className="report-recent-point">
+              <text x={point.x} y={point.y - 8} fill="#cf1f1f" fontSize="11" textAnchor="middle" dominantBaseline="alphabetic">
+                {Number.isInteger(point.v) ? String(point.v) : point.v.toFixed(1)}
               </text>
-              <circle cx={p.x} cy={p.y} r="4" fill="#cf1f1f" stroke="#ffffff" strokeWidth="1" />
+              <circle cx={point.x} cy={point.y} r="4" fill="#cf1f1f" stroke="#ffffff" strokeWidth="1" />
             </g>
           ))}
         </svg>
-
-        <div className="report-recent-header-below" style={headerBelowStyle}>
-          <div className="report-recent-title">直近10回の結果</div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <select value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="指標選択">
-              {TASKS.map((t) => (
-                <option key={t.key} value={t.key}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
       </div>
+      {headerBelow}
     </>
   );
 }

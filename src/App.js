@@ -374,48 +374,6 @@ function App() {
   const [reportRecentLoading, setReportRecentLoading] = useState(false);
   const [reportRecentError, setReportRecentError] = useState("");
   const authUserUidRef = useRef(auth.currentUser?.uid || null);
-  useEffect(() => {
-    if (!isReportPage) return;
-
-    const updateHeaderPosition = () => {
-      const filter = document.querySelector('.report-filter-panel');
-      const header = document.querySelector('.report-frame .report-recent-header-below');
-      const frame = document.querySelector('.report-frame');
-      const chart = document.querySelector('.report-chart');
-      if (!filter || !header || !frame) return;
-
-      const filterRect = filter.getBoundingClientRect();
-      const frameRect = frame.getBoundingClientRect();
-      const headerRect = header.getBoundingClientRect();
-      // vertical: align with the filter panel (same band as 総合/疲労度)
-      const top = filterRect.top - frameRect.top + (filterRect.height - headerRect.height) / 2;
-
-      // horizontal: prefer centering over the right-side report chart if present,
-      // otherwise fallback to previous 75% rule.
-      let leftPx = null;
-      if (chart) {
-        const chartRect = chart.getBoundingClientRect();
-        const centerX = chartRect.left - frameRect.left + chartRect.width / 2;
-        leftPx = Math.round(centerX);
-      }
-
-      header.style.position = 'absolute';
-      header.style.top = `${Math.round(top)}px`;
-      if (leftPx !== null) {
-        header.style.left = `${leftPx}px`;
-        header.style.transform = 'translateX(-50%)';
-      } else {
-        header.style.left = '';
-        header.style.transform = '';
-      }
-      header.style.visibility = 'visible';
-    };
-
-    updateHeaderPosition();
-    window.addEventListener('resize', updateHeaderPosition);
-
-    return () => window.removeEventListener('resize', updateHeaderPosition);
-  }, [isReportPage, reportRadarLoading, reportRecentLoading]);
   const [reportViewMode, setReportViewMode] = useState(REPORT_VIEW_MODES.overall);
   const [reportFatigueLevel, setReportFatigueLevel] = useState(() => getStoredFatigueLevel(1));
   const activeReportFatigueLevel = reportViewMode === REPORT_VIEW_MODES.fatigue ? reportFatigueLevel : null;
