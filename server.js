@@ -4,30 +4,10 @@ const bodyParser = require('body-parser');
 const fs = require('fs');
 const path = require('path');
 require('dotenv').config();
-// path already required below
 
 const { registerUserToSheets, saveTaskResultToSheets, getReportDataFromSheets } = require('./sheets/sheetsClient');
 
 const app = express();
-// Optional Basic Auth for limited sharing. Set BASIC_AUTH_USER and BASIC_AUTH_PASS in environment to enable.
-const BASIC_AUTH_USER = process.env.BASIC_AUTH_USER;
-const BASIC_AUTH_PASS = process.env.BASIC_AUTH_PASS;
-if (BASIC_AUTH_USER && BASIC_AUTH_PASS) {
-  app.use((req, res, next) => {
-    const auth = req.headers.authorization;
-    if (!auth || !auth.startsWith('Basic ')) {
-      res.set('WWW-Authenticate', 'Basic realm="Restricted"');
-      return res.status(401).send('Authentication required');
-    }
-    const creds = Buffer.from(auth.split(' ')[1], 'base64').toString('utf8');
-    const [user, pass] = creds.split(':');
-    if (user !== BASIC_AUTH_USER || pass !== BASIC_AUTH_PASS) {
-      res.set('WWW-Authenticate', 'Basic realm="Restricted"');
-      return res.status(401).send('Invalid credentials');
-    }
-    next();
-  });
-}
 const PORT = process.env.PORT || 5000;
 const DEBUG_API_LOGS = process.env.DEBUG_API_LOGS === '1';
 

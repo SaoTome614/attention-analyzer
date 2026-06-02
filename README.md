@@ -78,7 +78,6 @@ Recommended Render setup:
 	- Start Command: `npm start`
 4. Add environment variables if needed:
 	- `APPS_SCRIPT_URL` for Google Sheets integration
-	- `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` to limit access
 5. Deploy and share the Render URL.
 
 The site is marked `noindex` in `public/index.html` and the server also sends `X-Robots-Tag: noindex, nofollow` for public pages.
