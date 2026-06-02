@@ -1264,6 +1264,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
+  position: relative;
+  z-index: 2;
 }
 
 .report-detail-panel {
@@ -1283,7 +1285,8 @@
   justify-content: center;
   gap: var(--report-filter-gap, 18px);
   white-space: nowrap;
-  position: static;
+  position: relative;
+  z-index: 3;
   margin-top: 12px;
   box-sizing: border-box;
 }
