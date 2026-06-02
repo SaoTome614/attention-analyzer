@@ -1,7 +1,8 @@
 import { auth } from "../firebase";
 
 const USERNAME_STORAGE_KEY = "attention-analyzer.username";
-const FATIGUE_STORAGE_KEY = "attention-analyzer.fatigue";
+const REPORT_FATIGUE_STORAGE_KEY = "attention-analyzer.fatigue";
+const DASHBOARD_FATIGUE_STORAGE_KEY = "attention-analyzer.dashboard-fatigue";
 
 function getStoredUsername() {
   if (typeof window === "undefined") {
@@ -36,8 +37,13 @@ function getCurrentFatigueLevel() {
     return 0;
   }
 
-  const fatigueLevel = Number(window.localStorage.getItem(FATIGUE_STORAGE_KEY));
-  return Number.isInteger(fatigueLevel) && fatigueLevel >= 1 && fatigueLevel <= 5 ? fatigueLevel : 0;
+  const dashboardFatigueLevel = Number(window.sessionStorage.getItem(DASHBOARD_FATIGUE_STORAGE_KEY));
+  if (Number.isInteger(dashboardFatigueLevel) && dashboardFatigueLevel >= 1 && dashboardFatigueLevel <= 5) {
+    return dashboardFatigueLevel;
+  }
+
+  const reportFatigueLevel = Number(window.localStorage.getItem(REPORT_FATIGUE_STORAGE_KEY));
+  return Number.isInteger(reportFatigueLevel) && reportFatigueLevel >= 1 && reportFatigueLevel <= 5 ? reportFatigueLevel : 0;
 }
 
 export async function saveTaskResult(taskType, metrics) {

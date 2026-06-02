@@ -286,15 +286,17 @@ function ReportControls({ reportViewMode, setReportViewMode, reportFatigueLevel,
         />
         <span>総合</span>
       </label>
-      <label className="report-filter-option report-filter-option-fatigue">
-        <input
-          type="radio"
-          name="report-view-mode"
-          value={REPORT_VIEW_MODES.fatigue}
-          checked={reportViewMode === REPORT_VIEW_MODES.fatigue}
-          onChange={() => setReportViewMode(REPORT_VIEW_MODES.fatigue)}
-        />
-        <span>疲労度</span>
+      <div className="report-filter-option report-filter-option-fatigue">
+        <label className="report-fatigue-mode-toggle">
+          <input
+            type="radio"
+            name="report-view-mode"
+            value={REPORT_VIEW_MODES.fatigue}
+            checked={reportViewMode === REPORT_VIEW_MODES.fatigue}
+            onChange={() => setReportViewMode(REPORT_VIEW_MODES.fatigue)}
+          />
+          <span>疲労度</span>
+        </label>
         <select
           className="report-fatigue-input"
           value={reportFatigueLevel}
@@ -310,7 +312,7 @@ function ReportControls({ reportViewMode, setReportViewMode, reportFatigueLevel,
           <option value={4}>4</option>
           <option value={5}>5</option>
         </select>
-      </label>
+      </div>
     </div>
   );
 }
