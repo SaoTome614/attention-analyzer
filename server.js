@@ -4,7 +4,7 @@ const bodyParser = require('body-parser');
 const fs = require('fs');
 const path = require('path');
 require('dotenv').config();
-const path = require('path');
+// path already required below
 
 const { registerUserToSheets, saveTaskResultToSheets, getReportDataFromSheets } = require('./sheets/sheetsClient');
 
@@ -121,10 +121,8 @@ app.get('/api/report-data', async (req, res) => {
   }
 });
 
-// Serve React build (if present) and add a noindex header for public pages
-// This allows deploying front+back as a single service at one URL.
+// For public non-API GETs, discourage indexing; then serve build if present
 app.use((req, res, next) => {
-  // mark public HTML pages as noindex to discourage search engine indexing
   if (req.method === 'GET' && !req.path.startsWith('/api')) {
     res.set('X-Robots-Tag', 'noindex, nofollow');
   }
@@ -132,23 +130,11 @@ app.use((req, res, next) => {
 });
 
 const buildPath = path.join(__dirname, 'build');
-app.use(express.static(buildPath));
-
-// Fallback for client-side routing: serve index.html for non-API GET requests
-app.use((req, res, next) => {
-  if (req.method === 'GET' && !req.path.startsWith('/api') && req.accepts('html')) {
-    return res.sendFile(path.join(buildPath, 'index.html'));
-  }
-  return next();
-});
-
-// Serve React build if present (allows single-URL deployment)
-const buildPath = path.join(__dirname, 'build');
 if (fs.existsSync(buildPath)) {
   app.use(express.static(buildPath));
 
   // Catch-all: serve index.html so React Router works
-  app.get('*', (req, res) => {
+  app.get(/.*/, (req, res) => {
     res.sendFile(path.join(buildPath, 'index.html'));
   });
 }
