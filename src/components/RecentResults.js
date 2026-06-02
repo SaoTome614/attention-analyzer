@@ -78,7 +78,7 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
       </select>
     </div>
   );
-  const hasFailedToLoad = Boolean(reportError) || (!reportLoading && N === 0);
+  const hasFailedToLoad = Boolean(reportError) || (!reportLoading && reportData !== null && N === 0);
 
   useEffect(() => {
     if (N === 0) {
