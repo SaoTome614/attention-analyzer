@@ -65,6 +65,24 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/a
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
 
+## Deploying as one link
+
+This app is set up to run as a single Node service that serves both the React build and the API from `server.js`.
+
+Recommended Render setup:
+
+1. Push this repo to GitHub.
+2. In Render, create a new Web Service from the repo.
+3. Use these settings:
+	- Build Command: `npm install && npm run build`
+	- Start Command: `npm start`
+4. Add environment variables if needed:
+	- `APPS_SCRIPT_URL` for Google Sheets integration
+	- `BASIC_AUTH_USER` and `BASIC_AUTH_PASS` to limit access
+5. Deploy and share the Render URL.
+
+The site is marked `noindex` in `public/index.html` and the server also sends `X-Robots-Tag: noindex, nofollow` for public pages.
+
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)

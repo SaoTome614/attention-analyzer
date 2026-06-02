@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: attention-analyzer
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: BASIC_AUTH_USER
+        sync: false
+      - key: BASIC_AUTH_PASS
+        sync: false
+      - key: APPS_SCRIPT_URL
+        sync: false
