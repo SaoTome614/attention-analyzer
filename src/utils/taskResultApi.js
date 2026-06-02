@@ -47,7 +47,7 @@ function getCurrentFatigueLevel() {
 }
 
 export async function saveTaskResult(taskType, metrics) {
-  const backendUrl = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
+  const backendUrl = process.env.REACT_APP_BACKEND_URL || "";
   const username = getCurrentUsername();
   const fatigueLevel = getCurrentFatigueLevel();
   const payloadMetrics = {

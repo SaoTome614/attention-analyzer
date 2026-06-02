@@ -20,12 +20,13 @@
   },
   "scripts": {
     "client": "react-scripts start",
-    "start": "node scripts/start-dev.js",
+    "start": "node server.js",
+    "start:dev": "node scripts/start-dev.js",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "server": "node server.js",
-    "dev": "npm start"
+    "dev": "npm run start:dev"
   },
   "eslintConfig": {
     "extends": [

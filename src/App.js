@@ -479,7 +479,7 @@ function App() {
         setReportRadarError("");
         setReportRadarData(null);
 
-        const backendUrl = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
+        const backendUrl = process.env.REACT_APP_BACKEND_URL || "";
         const reportUrl = new URL(`${backendUrl}/api/report-data`);
         reportUrl.searchParams.set("username", resolvedUsername);
 
@@ -535,7 +535,7 @@ function App() {
         setReportRecentError("");
         setReportRecentData(null);
 
-        const backendUrl = process.env.REACT_APP_BACKEND_URL || "http://localhost:5000";
+        const backendUrl = process.env.REACT_APP_BACKEND_URL || "";
         const reportUrl = new URL(`${backendUrl}/api/report-data`);
         reportUrl.searchParams.set("username", resolvedUsername);
 
@@ -714,7 +714,7 @@ function App() {
       const birthday = `${birthYear}/${birthMonth}/${birthDay}`;
 
       try {
-        const backendUrl = process.env.REACT_APP_BACKEND_URL || 'http://localhost:5000';
+        const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
         const response = await fetch(`${backendUrl}/api/register-user`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
