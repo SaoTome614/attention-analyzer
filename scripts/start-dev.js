@@ -1,4 +1,5 @@
 const { spawn, execSync } = require('child_process');
+const http = require('http');
 
 function isPortAvailable(port) {
   try {
@@ -50,7 +51,7 @@ function openClientInBrowser() {
 }
 
 function openClientInBrowserWithPort(port) {
-  const url = `http://localhost:${port}`;
+  const url = `http://127.0.0.1:${port}`;
   if (process.platform === 'win32') {
     spawn('cmd', ['/c', 'start', '', url], {
       detached: true,
@@ -65,6 +66,42 @@ function openClientInBrowserWithPort(port) {
     stdio: 'ignore',
     shell: false
   }).unref();
+}
+
+function waitForHttpReady(port, timeoutMs = 120000) {
+  const startedAt = Date.now();
+
+  return new Promise((resolve) => {
+    const attempt = () => {
+      const request = http.get(
+        {
+          host: '127.0.0.1',
+          port,
+          path: '/',
+          timeout: 2000
+        },
+        (response) => {
+          response.resume();
+          resolve(true);
+        }
+      );
+
+      request.on('error', () => {
+        if (Date.now() - startedAt >= timeoutMs) {
+          resolve(false);
+          return;
+        }
+
+        setTimeout(attempt, 500);
+      });
+
+      request.on('timeout', () => {
+        request.destroy();
+      });
+    };
+
+    attempt();
+  });
 }
 
 async function main() {
@@ -85,10 +122,18 @@ async function main() {
     console.log(`Starting client on port ${clientPort}`);
     // Prevent CRA from opening a browser tab itself; we'll open a single controlled tab.
     children.push(startCommand('npm', ['run', 'client'], 'client', { PORT: `${clientPort}`, BROWSER: 'none' }));
-    openClientInBrowserWithPort(clientPort);
+    const clientReady = await waitForHttpReady(clientPort);
+    if (clientReady) {
+      openClientInBrowserWithPort(clientPort);
+    } else {
+      console.warn(`Client did not respond on port ${clientPort} within the timeout; skipping browser open.`);
+    }
   } else {
     console.log('No available client port found in range 3000-3099; leaving existing client running if present');
-    openClientInBrowserWithPort(3000);
+    const fallbackReady = await waitForHttpReady(3000, 10000);
+    if (fallbackReady) {
+      openClientInBrowserWithPort(3000);
+    }
   }
 
   if (children.length === 0) {

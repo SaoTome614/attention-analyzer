@@ -1134,6 +1134,14 @@
   position: static;
   top: auto;
 }
+
+.fatigue-high .fatigue-emoji {
+  transform: translateY(-1px);
+}
+
+.fatigue-high > span:first-child {
+  transform: translateY(-1px);
+}
 .fatigue-boxes {
   display: flex;
   gap: 8px;
