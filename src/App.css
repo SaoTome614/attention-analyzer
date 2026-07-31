@@ -1149,7 +1149,7 @@
 
 /* RecentResults select: prevent option text from touching native arrow */
 .report-recent-header-below select.report-recent-select {
-  font-size: 13px;
+  font-size: 12px;
   padding: 6px 30px 6px 10px; /* left/right padding to keep text clear of arrow */
   min-width: 140px;
   border-radius: 6px;
@@ -1161,7 +1161,7 @@
 @media (max-width: 420px) {
   .report-recent-header-below select.report-recent-select {
     min-width: 110px;
-    font-size: 12px;
+    font-size: 11px;
   }
 }
 .fatigue-box {
