@@ -57,6 +57,11 @@ function clampScore(value) {
   const n = Number(value) || 0;
   return Math.max(0, Math.min(100, Math.round(n * 10) / 10));
 }
+
+function buildApiUrl(pathname, backendUrl) {
+  return backendUrl ? `${backendUrl}${pathname}` : pathname;
+}
+
 const RADAR_SIZE = 420;
 const RADAR_CENTER = RADAR_SIZE / 2;
 const RADAR_OUTER_RADIUS = 138;
@@ -481,7 +486,7 @@ function App() {
         setReportRadarData(null);
 
         const backendUrl = getBackendBaseUrl();
-        const reportUrl = new URL(`${backendUrl}/api/report-data`);
+        const reportUrl = new URL(buildApiUrl("/api/report-data", backendUrl), window.location.origin);
         reportUrl.searchParams.set("username", resolvedUsername);
 
         if (activeReportFatigueLevel !== null) {
@@ -537,7 +542,7 @@ function App() {
         setReportRecentData(null);
 
         const backendUrl = getBackendBaseUrl();
-        const reportUrl = new URL(`${backendUrl}/api/report-data`);
+        const reportUrl = new URL(buildApiUrl("/api/report-data", backendUrl), window.location.origin);
         reportUrl.searchParams.set("username", resolvedUsername);
 
         const response = await fetch(reportUrl.toString());
