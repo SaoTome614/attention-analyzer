@@ -1,4 +1,5 @@
 import { auth } from "../firebase";
+import { getBackendBaseUrl } from "./backendUrl";
 
 const USERNAME_STORAGE_KEY = "attention-analyzer.username";
 const REPORT_FATIGUE_STORAGE_KEY = "attention-analyzer.fatigue";
@@ -47,7 +48,7 @@ function getCurrentFatigueLevel() {
 }
 
 export async function saveTaskResult(taskType, metrics) {
-  const backendUrl = process.env.REACT_APP_BACKEND_URL || "";
+  const backendUrl = getBackendBaseUrl();
   const username = getCurrentUsername();
   const fatigueLevel = getCurrentFatigueLevel();
   const payloadMetrics = {

@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import "./App.css";
 import { auth, db } from "./firebase";
+import { getBackendBaseUrl } from "./utils/backendUrl";
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, reload, signOut } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 
@@ -479,7 +480,7 @@ function App() {
         setReportRadarError("");
         setReportRadarData(null);
 
-        const backendUrl = process.env.REACT_APP_BACKEND_URL || "";
+        const backendUrl = getBackendBaseUrl();
         const reportUrl = new URL(`${backendUrl}/api/report-data`);
         reportUrl.searchParams.set("username", resolvedUsername);
 
@@ -535,7 +536,7 @@ function App() {
         setReportRecentError("");
         setReportRecentData(null);
 
-        const backendUrl = process.env.REACT_APP_BACKEND_URL || "";
+        const backendUrl = getBackendBaseUrl();
         const reportUrl = new URL(`${backendUrl}/api/report-data`);
         reportUrl.searchParams.set("username", resolvedUsername);
 
@@ -714,7 +715,7 @@ function App() {
       const birthday = `${birthYear}/${birthMonth}/${birthDay}`;
 
       try {
-        const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
+        const backendUrl = getBackendBaseUrl();
         const response = await fetch(`${backendUrl}/api/register-user`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
