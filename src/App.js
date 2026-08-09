@@ -1100,6 +1100,8 @@ function App() {
 
           <label>ユーザー名</label>
           <input
+            name="username"
+            autoComplete="username"
             type="text"
             value={username}
             maxLength={20}
@@ -1108,6 +1110,8 @@ function App() {
 
           <label>パスワード</label>
           <input
+            name="new-password"
+            autoComplete="new-password"
             type="password"
             value={password}
             maxLength={18}
@@ -1116,6 +1120,8 @@ function App() {
 
           <label>パスワード（確認）</label>
           <input
+            name="confirm-password"
+            autoComplete="new-password"
             type="password"
             value={confirmPassword}
             maxLength={18}
@@ -1143,6 +1149,8 @@ function App() {
       <form className="auth-form" onSubmit={handleLogin}>
         <label>ユーザー名</label>
         <input
+          name="username"
+          autoComplete="username"
           type="text"
           value={loginEmail}
           maxLength={40}
@@ -1152,6 +1160,8 @@ function App() {
         <label>パスワード</label>
         <input
           className="login-password-input"
+          name="current-password"
+          autoComplete="current-password"
           type="password"
           value={loginPassword}
           maxLength={18}

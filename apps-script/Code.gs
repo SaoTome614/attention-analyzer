@@ -105,9 +105,10 @@ function handleSaveTaskResult(data) {
       const avg = toNumber(metrics.averageReactionMs);
       const representativeValue = getRepresentativeValue(taskType, metrics);
       const fatigueLevel = toNumber(metrics.fatigueLevel);
+      const fatigueStamp = buildFatigueStamp(fatigueLevel);
       sheet.getRange(row, col).setValue(avg);
       sheet.getRange(row + layout.representativeRowOffset, col).setValue(representativeValue);
-      sheet.getRange(row + layout.fatigueRowOffset, col).setValue(fatigueLevel);
+      sheet.getRange(row + layout.fatigueRowOffset, col).setValue(fatigueStamp);
       return jsonResponse({ success: true, taskType, row, col });
     }
 
@@ -115,11 +116,12 @@ function handleSaveTaskResult(data) {
       const sheet = ss.getSheetByName("inhibitory_control");
       const row = getOrCreateUserRowWithGap(sheet, username, 2, layout.userStep);
       const col = findNextAttemptCol(sheet, row, 2);
+      const fatigueStamp = buildFatigueStamp(toNumber(metrics.fatigueLevel));
 
       sheet.getRange(row, col).setValue(toNumber(metrics.averageReactionMs));
       sheet.getRange(row + 1, col).setValue(toNumber(metrics.redIgnoreRate));
       sheet.getRange(row + layout.representativeRowOffset, col).setValue(getRepresentativeValue(taskType, metrics));
-      sheet.getRange(row + layout.fatigueRowOffset, col).setValue(toNumber(metrics.fatigueLevel));
+      sheet.getRange(row + layout.fatigueRowOffset, col).setValue(fatigueStamp);
 
       return jsonResponse({ success: true, taskType, row, col });
     }
@@ -128,11 +130,12 @@ function handleSaveTaskResult(data) {
       const sheet = ss.getSheetByName("sustained_attention");
       const row = getOrCreateUserRowWithGap(sheet, username, 2, layout.userStep);
       const col = findNextAttemptCol(sheet, row, 2);
+      const fatigueStamp = buildFatigueStamp(toNumber(metrics.fatigueLevel));
 
       sheet.getRange(row, col).setValue(toNumber(metrics.averageReactionMs));
       sheet.getRange(row + 1, col).setValue(toNumber(metrics.accuracyRate));
       sheet.getRange(row + layout.representativeRowOffset, col).setValue(getRepresentativeValue(taskType, metrics));
-      sheet.getRange(row + layout.fatigueRowOffset, col).setValue(toNumber(metrics.fatigueLevel));
+      sheet.getRange(row + layout.fatigueRowOffset, col).setValue(fatigueStamp);
 
       return jsonResponse({ success: true, taskType, row, col });
     }
@@ -141,11 +144,12 @@ function handleSaveTaskResult(data) {
       const sheet = ss.getSheetByName("multi_task");
       const row = getOrCreateUserRowWithGap(sheet, username, 2, layout.userStep);
       const col = findNextAttemptCol(sheet, row, 2);
+      const fatigueStamp = buildFatigueStamp(toNumber(metrics.fatigueLevel));
 
       sheet.getRange(row, col).setValue(toNumber(metrics.clickScore));
       sheet.getRange(row + 1, col).setValue(toNumber(metrics.pushScore));
       sheet.getRange(row + layout.representativeRowOffset, col).setValue(getRepresentativeValue(taskType, metrics));
-      sheet.getRange(row + layout.fatigueRowOffset, col).setValue(toNumber(metrics.fatigueLevel));
+      sheet.getRange(row + layout.fatigueRowOffset, col).setValue(fatigueStamp);
 
       return jsonResponse({ success: true, taskType, row, col });
     }
@@ -316,7 +320,7 @@ function collectRepresentativeValuesForFatigue(sheet, userRow, config, width, fa
     }
 
     if (fatigueLevel !== null) {
-      const storedFatigue = toNumber(fatigueValues[index]);
+      const storedFatigue = parseFatigueLevel(fatigueValues[index]);
       if (storedFatigue === "" || Number(storedFatigue) !== fatigueLevel) {
         continue;
       }
@@ -475,8 +479,31 @@ function toNumber(value) {
   return isFinite(n) ? n : "";
 }
 
+function parseFatigueLevel(value) {
+  if (value === null || value === undefined) return "";
+  const text = String(value).trim();
+  if (text === "") return "";
+
+  const match = text.match(/^(\d+)/);
+  if (!match) return "";
+
+  const level = Number(match[1]);
+  return Number.isInteger(level) && level >= 1 && level <= 5 ? level : "";
+}
+
+function buildFatigueStamp(fatigueLevel) {
+  const level = toNumber(fatigueLevel);
+  if (level === "" || !Number.isInteger(level) || level < 1 || level > 5) {
+    return "";
+  }
+
+  const now = new Date();
+  const timestamp = Utilities.formatDate(now, Session.getScriptTimeZone(), "yyyyMMdd_HHmm");
+  return `${level}_${timestamp}`;
+}
+
 function normalizeFatigueLevel(value) {
-  const parsed = Number(value);
+  const parsed = parseFatigueLevel(value);
   return Number.isInteger(parsed) && parsed >= 1 && parsed <= 5 ? parsed : null;
 }
 
