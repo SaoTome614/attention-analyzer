@@ -4,8 +4,8 @@
 
 デプロイ済み Web アプリの例（提供された情報）:
 
-- デプロイ ID: `AKfycby8pRTxIjiLny_Cxqa0VOicHdg3l3xUq6xs2FLfKdyb1KpyGl3xXNEns2VxNW7fPRTX`
-- URL: `https://script.google.com/macros/s/AKfycby8pRTxIjiLny_Cxqa0VOicHdg3l3xUq6xs2FLfKdyb1KpyGl3xXNEns2VxNW7fPRTX/exec`
+- デプロイ ID: `AKfycbwszbc8YFtrDhZOyygMGKx5YVVKVGoaX_Vpwl_JpQqlOtntk6aw-CWVJYEWgcHnU005`
+- URL: `https://script.google.com/macros/s/AKfycbwszbc8YFtrDhZOyygMGKx5YVVKVGoaX_Vpwl_JpQqlOtntk6aw-CWVJYEWgcHnU005/exec`
 - （任意）ライブラリ: `https://script.google.com/macros/library/d/1NJDFB7yvPFGSQxaEEf51cKZkAWycyL7AvJfsUNXY3Kb9M7dKOjtC9186/8`
 
 Apps Script 側の `users` シートは現在以下の列順で保存されます（A→F）:
@@ -31,13 +31,13 @@ Apps Script 側の `users` シートは現在以下の列順で保存されま�
 例: `.env` ファイルに記載する内容（プロジェクトルート）:
 
 ```
-APPS_SCRIPT_URL=https://script.google.com/macros/s/AKfycby8pRTxIjiLny_Cxqa0VOicHdg3l3xUq6xs2FLfKdyb1KpyGl3xXNEns2VxNW7fPRTX/exec
+APPS_SCRIPT_URL=https://script.google.com/macros/s/AKfycbwszbc8YFtrDhZOyygMGKx5YVVKVGoaX_Vpwl_JpQqlOtntk6aw-CWVJYEWgcHnU005/exec
 ```
 
 Windows PowerShell 一時セット例:
 
 ```powershell
-$env:APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby8pRTxIjiLny_Cxqa0VOicHdg3l3xUq6xs2FLfKdyb1KpyGl3xXNEns2VxNW7fPRTX/exec"
+$env:APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwszbc8YFtrDhZOyygMGKx5YVVKVGoaX_Vpwl_JpQqlOtntk6aw-CWVJYEWgcHnU005/exec"
 ```
 
 必要な運用手順:

@@ -11,10 +11,12 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
   const [metric, setMetric] = useState("reaction_speed");
   const [visibleCount, setVisibleCount] = useState(0);
 
-  const samples = useMemo(() => {
+  const recentPoints = useMemo(() => {
     const taskEntry = (reportData && reportData.tasks && reportData.tasks[metric]) || (reportData && reportData[metric]) || {};
-    let arr = taskEntry?.recent || taskEntry?.last10 || taskEntry?.history || taskEntry?.scores || taskEntry?.samples || [];
+    const recentValues = taskEntry?.recent || taskEntry?.last10 || taskEntry?.history || taskEntry?.scores || taskEntry?.samples || [];
+    const recentFatigues = taskEntry?.recentFatigues || taskEntry?.fatigues || [];
 
+    let arr = recentValues;
     if (!Array.isArray(arr) || arr.length === 0) {
       arr = (reportData && reportData.recent && reportData.recent[metric]) || arr;
     }
@@ -23,15 +25,25 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
 
     return arr
       .slice(-10)
-      .map((value) => {
-        if (typeof value === "number") return Math.max(0, Math.min(100, Math.round(value * 10) / 10));
-        if (value && typeof value.value === "number") return Math.max(0, Math.min(100, Math.round(value.value * 10) / 10));
-        return null;
+      .map((value, index) => {
+        const normalizedValue = typeof value === "number"
+          ? value
+          : (value && typeof value.value === "number" ? value.value : null);
+
+        if (normalizedValue === null) return null;
+
+        const fatigueValue = Array.isArray(recentFatigues) ? recentFatigues[index] : null;
+        const normalizedFatigue = Number.isInteger(Number(fatigueValue)) ? Number(fatigueValue) : null;
+
+        return {
+          value: Math.max(0, Math.min(100, Math.round(normalizedValue * 10) / 10)),
+          fatigueLevel: normalizedFatigue >= 1 && normalizedFatigue <= 5 ? normalizedFatigue : null
+        };
       })
       .filter((value) => value !== null);
   }, [reportData, metric]);
 
-  const N = samples.length;
+  const N = recentPoints.length;
   const TICKS = 10;
   const containerRef = useRef(null);
   const [size, setSize] = useState({ width: 480, height: 240 });
@@ -185,10 +197,11 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
     );
   }
 
-  const points = samples.map((value, index) => ({
+  const points = recentPoints.map((point, index) => ({
     x: xForIndex(index),
-    y: yForValue(value),
-    v: value
+    y: yForValue(point.value),
+    v: point.value,
+    fatigueLevel: point.fatigueLevel
   }));
 
   return (
@@ -229,6 +242,11 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
                 {Number.isInteger(point.v) ? String(point.v) : point.v.toFixed(1)}
               </text>
               <circle cx={point.x} cy={point.y} r="4" fill="#cf1f1f" stroke="#ffffff" strokeWidth="1" />
+              {point.fatigueLevel !== null && (
+                <text x={point.x} y={point.y + 16} fill="#667085" fontSize="10" textAnchor="middle" dominantBaseline="hanging">
+                  {point.fatigueLevel}
+                </text>
+              )}
             </g>
           ))}
         </svg>

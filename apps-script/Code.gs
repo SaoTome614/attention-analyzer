@@ -203,9 +203,10 @@ function buildReportTaskData(sheet, username, config, fatigueLevel) {
   const valueWidth = Math.max(lastColumn - 1, 0);
   const userRow = findUserRowForReport(sheet, username, config.step);
 
-  const userValues = userRow > 0
-    ? collectRepresentativeValuesForFatigue(sheet, userRow, config, valueWidth, fatigueLevel)
+  const userEntries = userRow > 0
+    ? collectRepresentativeEntriesForFatigue(sheet, userRow, config, valueWidth, fatigueLevel)
     : [];
+  const userValues = userEntries.map((entry) => entry.value);
   const userAbsolute = userValues.length ? averageList(userValues) : "";
   const userSampleCount = userValues.length;
 
@@ -264,8 +265,9 @@ function buildReportTaskData(sheet, username, config, fatigueLevel) {
     : round1(populationStdDev === 0 ? 50 : 50 + (10 * (userAbsolute - populationMean) / populationStdDev));
   // Prepare recent values (last up to 10 representative values), scaled same as above
   let recent = [];
+  let recentFatigues = [];
   try {
-    const lastVals = userValues.slice(-10);
+    const lastEntries = userEntries.slice(-10);
 
     // determine scale factor using same heuristic as above
     const observed2 = [];
@@ -278,13 +280,16 @@ function buildReportTaskData(sheet, username, config, fatigueLevel) {
     if (maxObserved2 <= 1 && maxObserved2 > 0) factor = 100;
     else if (maxObserved2 <= 10 && maxObserved2 > 0) factor = 10;
 
-    recent = lastVals.map((v) => {
-      const n = Number(v);
+    recent = lastEntries.map((entry) => {
+      const n = Number(entry.value);
       if (!isFinite(n)) return null;
       return round1(clamp(n * factor, 0, 100));
     }).filter((v) => v !== null);
+
+    recentFatigues = lastEntries.map((entry) => entry.fatigueLevel);
   } catch (e) {
     recent = [];
+    recentFatigues = [];
   }
 
   return {
@@ -295,11 +300,12 @@ function buildReportTaskData(sheet, username, config, fatigueLevel) {
     populationStdDev: round1(scaledPopulationStdDev),
     deviationScore,
     sampleCount: userSampleCount,
-    recent: recent
+    recent: recent,
+    recentFatigues: recentFatigues
   };
 }
 
-function collectRepresentativeValuesForFatigue(sheet, userRow, config, width, fatigueLevel) {
+function collectRepresentativeEntriesForFatigue(sheet, userRow, config, width, fatigueLevel) {
   const representativeRow = userRow > 0 ? userRow + config.representativeRowOffset : -1;
   const fatigueRow = userRow > 0 ? userRow + config.fatigueRowOffset : -1;
 
@@ -319,17 +325,23 @@ function collectRepresentativeValuesForFatigue(sheet, userRow, config, width, fa
       continue;
     }
 
-    if (fatigueLevel !== null) {
-      const storedFatigue = parseFatigueLevel(fatigueValues[index]);
-      if (storedFatigue === "" || Number(storedFatigue) !== fatigueLevel) {
-        continue;
-      }
+    const storedFatigue = parseFatigueLevel(fatigueValues[index]);
+    if (fatigueLevel !== null && (storedFatigue === "" || Number(storedFatigue) !== fatigueLevel)) {
+      continue;
     }
 
-    results.push(Number(representativeValue));
+    results.push({
+      value: Number(representativeValue),
+      fatigueLevel: storedFatigue === "" ? null : storedFatigue
+    });
   }
 
   return results;
+}
+
+function collectRepresentativeValuesForFatigue(sheet, userRow, config, width, fatigueLevel) {
+  return collectRepresentativeEntriesForFatigue(sheet, userRow, config, width, fatigueLevel)
+    .map((entry) => entry.value);
 }
 
 function countNumericRow(sheet, row, width) {

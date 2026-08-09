@@ -13,7 +13,7 @@ function summarizeAppsScriptError(text) {
   return compact.length > 180 ? `${compact.slice(0, 180)}...` : compact;
 }
 
-const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby8pRTxIjiLny_Cxqa0VOicHdg3l3xUq6xs2FLfKdyb1KpyGl3xXNEns2VxNW7fPRTX/exec';
+const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwszbc8YFtrDhZOyygMGKx5YVVKVGoaX_Vpwl_JpQqlOtntk6aw-CWVJYEWgcHnU005/exec';
 
 function getAppsScriptUrl() {
   return process.env.APPS_SCRIPT_URL || DEFAULT_APPS_SCRIPT_URL;
