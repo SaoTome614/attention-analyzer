@@ -243,7 +243,7 @@ function RecentResults({ reportData, reportLoading, reportError, reportUsername 
               </text>
               <circle cx={point.x} cy={point.y} r="4" fill="#cf1f1f" stroke="#ffffff" strokeWidth="1" />
               {point.fatigueLevel !== null && (
-                <text x={point.x} y={point.y + 4} fill="#cf1f1f" fontSize="10" textAnchor="middle" dominantBaseline="hanging">
+                <text x={point.x} y={point.y + 6} fill="#cf1f1f" fontSize="10" textAnchor="middle" dominantBaseline="hanging">
                   {point.fatigueLevel}
                 </text>
               )}
